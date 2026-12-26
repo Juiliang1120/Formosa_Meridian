@@ -51,7 +51,7 @@ git diff --stat origin/staging...HEAD
 git log --oneline origin/staging..HEAD
 ```
 
-遇到衝突先釐清雙方意圖，涉及共用檔案時與負責人協調。同步後重跑相關測試。使用者授權推送後，才執行 `git push -u origin claude/example-task`，其他任務請替換分支名。獲准開 PR 時，確認 GitHub 顯示 **base = staging、compare = claude/example-task**。不要自行合併 PR、強制推送、改寫共用歷史或刪除其他分支。推送、開 PR、合併與批准新階段各自依使用者授權執行。
+遇到衝突先釐清雙方意圖，涉及共用檔案時與負責人協調。同步後重跑相關測試。使用者已授權自行推送獨立任務分支。交付時執行 `git push -u origin claude/example-task`，將範例替換為自己的任務分支名，並核對遠端提交，無需逐次確認。獲准開 PR 時，確認 GitHub 顯示 **base = staging、compare = claude/example-task**。不要自行合併 PR、強制推送、改寫共用歷史或刪除其他分支。開 PR、合併與進入新階段仍須分別取得使用者授權。
 
 ## 3. 任務分配與協調
 

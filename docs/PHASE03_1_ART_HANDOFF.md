@@ -6,7 +6,7 @@
 
 1. 先讀根目錄的 [CLAUDE.md](../CLAUDE.md)、[AGENTS.md](../AGENTS.md)、[專案狀態](PROJECT_STATUS.md)、[美術方向](ART_DIRECTION.md) 和 [03.1 測試紀錄](phases/03.md#多車道行駛)。
 2. 本次實作分支為 `codex/phase-03-1-multilane`。等整合到 `staging` 後，執行 `git fetch origin`，用 `git show origin/staging:Assets/Metropolis/Core/TrafficLanes.cs` 確認有多車道程式，再依 CLAUDE.md 從最新 `origin/staging` 開獨立的 `claude/traffic-art` 分支。使用者提供的 ZIP 可先離線檢視。若 staging 尚未整合，請保留目前分支，避免基於舊版單列車流改圖。
-3. 本次美術 PR 目標為 `staging`。推送、建立 PR 及合併依使用者授權，工作內容和負責人仍由使用者決定。
+3. 本次美術 PR 目標為 `staging`。完成檢查後可自動推送自己的獨立任務分支，建立 PR 及合併仍須另行授權，工作內容和負責人仍由使用者決定。
 
 ## 建議先比較同一個路口
 
