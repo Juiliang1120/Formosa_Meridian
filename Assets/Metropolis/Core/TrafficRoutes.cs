@@ -33,19 +33,40 @@ namespace Metropolis.Foundation
 
             public float Station(float distance) => reversed ? Edge.End-distance : Edge.Start+distance;
 
-            public V Sample(float distance,out V forward)
+            public int LaneCount => Edge.Path.Spec.Lanes/2;
+            public V Heading(float distance) => Edge.Path.Tangent(Station(distance))*(reversed?-1:1);
+
+            // The sign is in driving coordinates, including reverse-drawn roads.
+            public V Sample(float distance,float lane,float slope,out V forward)
             {
                 var path=Edge.Path;
                 float s=Station(distance);
-                forward=path.Tangent(s)*(reversed?-1:1);
+                forward=Heading(distance);
+                V right=new V(forward.Y,-forward.X);
                 float offset=path.Kind switch {
                     RoadKind.Alley=>1.4f, RoadKind.Street=>2.8f,
                     RoadKind.Avenue=>2.2f, _=>4.5f
                 };
-                return path.At(s)+new V(forward.Y,-forward.X)*offset;
+                if(LaneCount>1)
+                {
+                    // Match the dashed divider and outer edge stripe in RoadGeometry.
+                    float half=path.Spec.Width*.5f;
+                    float outer=half*(RoadSpec.Divider(path.Kind)+RoadSpec.EdgeStripe)*.5f;
+                    if(slope!=0) forward=V.Normalize(forward+right*((outer-offset)*slope));
+                    offset+=(outer-offset)*lane;
+                }
+                return path.At(s)+right*offset;
             }
         }
 
+        // Collinear construction pieces share a queue and a longitudinal coordinate.
+        internal readonly struct Run
+        {
+            public readonly int First;
+            public readonly float Start;
+            public Run(int first,float start) { First=first; Start=start; }
+        }
+        internal readonly Run[] Runs;
         internal readonly Lane[] Lanes;
         readonly int[] first, previous, heap, slot;
         readonly float[] time;
@@ -79,6 +100,22 @@ namespace Metropolis.Foundation
                 int from=ids[reverse?edge.To:edge.From], to=ids[reverse?edge.From:edge.To];
                 Lanes[i]=new Lane(edge,reverse,from,to,first[from],seamless);
                 first[from]=i;
+            }
+            Runs=new Run[Lanes.Length];
+            for(int i=0;i<Lanes.Length;i++)
+            {
+                if(seamless[Lanes[i].From]) continue;
+                int arc=i;
+                float start=0;
+                while(true)
+                {
+                    Runs[arc]=new Run(i,start);
+                    ref readonly var lane=ref Lanes[arc];
+                    if(!lane.Continuous) break;
+                    start+=lane.Exit;
+                    int outgoing=first[lane.To];
+                    arc=outgoing==(arc^1) ? Lanes[outgoing].Next : outgoing;
+                }
             }
         }
 

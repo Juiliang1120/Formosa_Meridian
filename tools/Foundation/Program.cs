@@ -161,7 +161,7 @@ static class Program
         Console.WriteLine($"PASS {trips} trips arrived after closing departures");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var clock = new SimulationClock();
@@ -201,6 +201,7 @@ static class Program
         CheckBridge(map);
         CheckTraffic();
         CheckLocalMeshes(map);
+        if(Array.IndexOf(args,"--multilane")>=0) TrafficReplay.Check();
         var second = new RegionMap();
         int wet=0, dry=0;
         float min=float.MaxValue, max=float.MinValue;

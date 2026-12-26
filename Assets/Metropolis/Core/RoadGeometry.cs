@@ -142,7 +142,7 @@ namespace Metropolis.Foundation
 
         // Asphalt and paving meet at one edge. Two independent, overlapping
         // height interpolations can cross even with a vertical offset.
-        const float Curb=.74f;
+        const float Curb=RoadSpec.Curb;
         const int WalkBands=3;
         static int AsphaltBands(float half) => 2*(int)Math.Ceiling(half*.5f);
 
@@ -214,7 +214,7 @@ namespace Metropolis.Foundation
             {
                 float a=s*w;
                 Strip(0,path.Length,a-.2f,a+.2f,edge,.33f);
-                Strip(0,path.Length,a*.74f-.1f,a*.74f+.1f,edge,.33f);
+                Strip(0,path.Length,a*Curb-.1f,a*Curb+.1f,edge,.33f);
             }
         }
 
@@ -244,8 +244,8 @@ namespace Metropolis.Foundation
             {
                 float side=w*s, margin=w*Curb*s;
                 Strip(a,b,Math.Min(side,margin),Math.Max(side,margin),Sidewalk,.11f);
-                Strip(a,b,margin*.91f-.115f,margin*.91f+.115f,Stripe,.1f);
-                if(spec.Lanes==4) Dashes(side*(median?.44f:.37f),.12f);
+                Strip(a,b,side*RoadSpec.EdgeStripe-.115f,side*RoadSpec.EdgeStripe+.115f,Stripe,.1f);
+                if(spec.Lanes==4) Dashes(side*RoadSpec.Divider(kind),.12f);
                 if(kind==RoadKind.Street||median)
                     PlantRow(a,b,side*.87f,closed);
             }
@@ -422,12 +422,12 @@ namespace Metropolis.Foundation
                 int across=AsphaltBands(a.Half*Curb);
                 for(int j=0;j<across;j++)
                     Fill(node,rings,a.Side(Curb*(2f*j/across-1)),a.Side(Curb*(2f*(j+1)/across-1)));
-                V outer=a.Side(1),inner=a.Side(.74f),edge=a.Side(.74f*.91f);
+                V outer=a.Side(1),inner=a.Side(Curb),edge=a.Side(RoadSpec.EdgeStripe);
                 int steps=a.Steps(b,node.Point);
                 for(int k=1;k<=steps;k++)
                 {
                     float t=k/(float)steps;
-                    V next=a.Corner(b,node.Point,1,t),curb=a.Corner(b,node.Point,.74f,t),paint=a.Corner(b,node.Point,.74f*.91f,t);
+                    V next=a.Corner(b,node.Point,1,t),curb=a.Corner(b,node.Point,Curb,t),paint=a.Corner(b,node.Point,RoadSpec.EdgeStripe,t);
                     Fill(node,rings,inner,curb);
                     CornerWalk(inner,outer,curb,next,node.Level);
                     V n=Stroke(inner-edge),m=Stroke(curb-paint);

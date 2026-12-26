@@ -12,6 +12,8 @@
 
 ## Phase 03 · 交通模擬（開發中）
 
+**[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[青嶼灣離線預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
+
 **Metropolis → Phase 03 → Build Mac Traffic** 將青嶼灣、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/MetropolisTraffic.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
 
 **[自動跨河橋與地景](docs/phases/03.md#自動跨河橋與地景)**　選任一道路，從陸地拉到對岸即可預覽橋長與總價。橋段按一般道路的 3 倍計價。[臺北離線預覽](docs/screenshots/phase03-bridge-river.jpg) · [青嶼灣離線預覽](docs/screenshots/phase03-bridge-jade.jpg)

@@ -212,23 +212,220 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(3,split.Edges.Count);
         }
 
+        static int NodeAt(RoadNetwork net,V point)
+        {
+            for(int i=0;i<net.Nodes.Count;i++)
+                if(net.Nodes[i].Point==point) return i;
+            throw new System.ArgumentException("Missing test node: "+point);
+        }
+
+        [TestCase(RoadKind.Avenue,2.2f,6.2604f)]
+        [TestCase(RoadKind.Boulevard,4.5f,8.9072f)]
+        public void FourLaneRoadHasIndependentQueuesInBothDirections(RoadKind kind,float inner,float outer)
+        {
+            var net=Flat();
+            Add(net,new V(Limit,0),new V(-Limit,0),kind);
+            var flow=Manual(net);
+            for(int from=0;from<2;from++)
+            {
+                Assert.IsTrue(flow.Dispatch(from,1-from));
+                Assert.IsTrue(flow.Dispatch(from,1-from));
+                Assert.IsFalse(flow.Dispatch(from,1-from));
+            }
+            Run(flow,300);
+            for(int id=0;id<4;id++)
+            {
+                Assert.IsTrue(flow.TryPose(id,1,out var car));
+                int sign=id<2 ? 1 : -1;
+                Assert.AreEqual(sign*(id%2==0 ? inner : outer),car.Position.Y,.001);
+                Assert.AreEqual(-sign,car.Forward.X,.001);
+                Assert.AreEqual(50/3.6f,car.Speed,.001);
+            }
+            Run(flow,5000);
+            Assert.AreEqual(4,flow.Completed);
+        }
+
         [Test]
-        public void NorthAvenueQueueClosesAcrossTheThirtyMetreSeam()
+        public void LeftAndRightTurnsChooseSeparateLanesBeforeTheJoin()
         {
             var net=Flat();
             TrafficExample.Build(net);
-            var sim=new TrafficSimulation(net);
-            sim.SetDemand(TrafficDemand.Heavy);
+            var flow=Manual(net);
+            int north=NodeAt(net,new V(440,Limit)),east=NodeAt(net,new V(Limit,-130));
+            int west=NodeAt(net,new V(270,Limit));
+            Assert.IsTrue(flow.Dispatch(north,west));
+            Assert.IsFalse(flow.Dispatch(north,west));
+            Assert.IsTrue(flow.Dispatch(north,east));
+            for(int tick=0;tick<2250;tick++)
+            {
+                flow.Step();
+                Assert.IsTrue(flow.TryPose(0,1,out var right));
+                Assert.IsTrue(flow.TryPose(1,1,out var left));
+                Assert.AreEqual(433.7396f,right.Position.X,.001);
+                Assert.AreEqual(437.8f,left.Position.X,.001);
+            }
+            // Both movements must leave the junction on the intended side.
+            bool westward=false,eastward=false;
+            for(int tick=0;tick<1200;tick++)
+            {
+                flow.Step();
+                if(flow.TryPose(0,1,out var right))
+                    westward|=right.Position.X<400 && right.Forward.X<-.99f;
+                if(flow.TryPose(1,1,out var left))
+                    eastward|=left.Position.X>480 && left.Forward.X>.99f;
+            }
+            Assert.IsTrue(westward && eastward);
+            Run(flow,6000);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
+        [Test]
+        public void ThroughTrafficPreparesForTheNextRightTurnOnTheBoulevard()
+        {
+            var net=Flat();
+            TrafficExample.Build(net);
+            var flow=Manual(net);
+            int east=NodeAt(net,new V(Limit,-130)),northWest=NodeAt(net,new V(270,Limit));
+            Assert.IsTrue(flow.Dispatch(east,northWest));
+            bool inner=false,steered=false,outer=false,through=false,north=false;
+            for(int tick=0;tick<6500;tick++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var car)) break;
+                V p=car.Position;
+                if(p.X>700) inner|=System.Math.Abs(p.Y+125.5f)<.001f;
+                if(p.X>500 && car.Forward.Y>.15f) steered=true;
+                if(p.X>490 && p.X<550) outer|=System.Math.Abs(p.Y+121.0928f)<.001f;
+                if(p.X<400 && p.X>320)
+                {
+                    Assert.AreEqual(-121.0928f,p.Y,.001f);
+                    through=true;
+                }
+                if(p.Y>0) north|=car.Forward.Y>.99f;
+            }
+            Assert.IsTrue(inner && steered && outer && through && north);
+            Assert.AreEqual(1,flow.Completed);
+        }
+
+        static RoadNetwork Narrowing()
+        {
+            var net=Flat();
+            var start=new V(-Limit,0);
+            Add(net,start,start+new V(130,0),RoadKind.Avenue);
+            Add(net,start+new V(300,0),start+new V(130,0),RoadKind.Avenue);
+            Add(net,start+new V(300,0),start+new V(600,0));
+            return net;
+        }
+
+        [Test]
+        public void LaneDropUsesAnOpenGapAndSteersAcrossAReversedJoin()
+        {
+            var flow=Manual(Narrowing());
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Run(flow,100);
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Run(flow,100);
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Assert.IsTrue(flow.TryPose(1,1,out var before));
+            Assert.AreEqual(-6.2604f,before.Position.Y,.001);
+            bool steering=false,crossed=false;
+            for(int tick=0;tick<400;tick++)
+            {
+                flow.Step();
+                Assert.IsTrue(flow.TryPose(1,1,out var car));
+                Assert.IsTrue(flow.TryPose(0,1,out var ahead));
+                Assert.IsTrue(flow.TryPose(2,1,out var behind));
+                Assert.GreaterOrEqual(ahead.Position.X-car.Position.X,TrafficSimulation.Spacing);
+                Assert.GreaterOrEqual(car.Position.X-behind.Position.X,TrafficSimulation.Spacing);
+                V movement=car.Position-before.Position;
+                Assert.That(movement.Y,Is.InRange(0f,.1f));
+                Assert.Less(movement.Length(),.5f);
+                Assert.Greater(V.Dot(V.Normalize(movement),car.Forward),.999f);
+                steering|=car.Forward.Y>.15f;
+                if(before.Position.X<130-Limit && car.Position.X>=130-Limit)
+                {
+                    Assert.That(car.Position.Y,Is.InRange(-6.25f,-2.21f));
+                    crossed=true;
+                }
+                before=car;
+            }
+            Assert.IsTrue(steering && crossed);
+            Assert.AreEqual(-2.2f,before.Position.Y,.001);
+            Assert.AreEqual(0,before.Forward.Y,.001);
+            Run(flow,2400);
+            Assert.AreEqual(3,flow.Completed);
+        }
+
+        [Test]
+        public void SideBySideCarsWaitForTheirOwnMergeAndDoNotCutIn()
+        {
+            var flow=Manual(Narrowing());
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Assert.IsTrue(flow.Dispatch(0,3));
+            bool merged=false;
+            for(int tick=0;tick<2200;tick++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var a) || !flow.TryPose(1,1,out var b)) break;
+                if(b.Position.X<265-Limit) Assert.AreEqual(-6.2604f,b.Position.Y,.001);
+                if(b.Position.X>340-Limit)
+                {
+                    Assert.AreEqual(-2.8f,b.Position.Y,.001);
+                    Assert.GreaterOrEqual(a.Position.X-b.Position.X,TrafficSimulation.Spacing-.001f);
+                    merged=true;
+                }
+                Assert.Greater(V.Distance(a.Position,b.Position),4);
+            }
+            Assert.IsTrue(merged);
+            Run(flow,1000);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
+        [Test]
+        public void EditingDuringALaneChangeReleasesBothReservations()
+        {
+            var net=Narrowing();
+            var flow=Manual(net);
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Run(flow,100);
+            Assert.IsTrue(flow.Dispatch(0,3));
+            Run(flow,320);
+            Assert.IsTrue(flow.TryPose(1,1,out var changing));
+            Assert.Greater(changing.Forward.Y,.05f);
+            Assert.IsTrue(net.Undo());
+            flow.Synchronize();
+            Assert.AreEqual(0,flow.Count);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Run(flow,1200);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
+        [TestCase(437.8f)]
+        [TestCase(433.7396f)]
+        public void NorthAvenueQueueClosesAcrossTheThirtyMetreSeam(float x)
+        {
+            var net=Flat();
+            TrafficExample.Build(net);
+            var sim=Manual(net);
+            int north=NodeAt(net,new V(440,Limit)),east=NodeAt(net,new V(Limit,-130));
+            int west=NodeAt(net,new V(270,Limit));
             int compactTicks=0;
             for(int tick=0;tick<15000;tick++)
             {
+                // Load both turn lanes until their queues extend across Z = 30.
+                if(tick%65==0 && sim.Count<=TrafficSimulation.Capacity-2)
+                {
+                    sim.Dispatch(north,east);
+                    sim.Dispatch(north,west);
+                }
                 sim.Step();
                 float before=float.MaxValue,after=float.MinValue;
                 bool upstreamStopped=false,downstreamStopped=false;
                 for(int id=0;id<TrafficSimulation.Capacity;id++)
                 {
                     if(!sim.TryPose(id,1,out var car) || car.Forward.Y>-.999f ||
-                       System.Math.Abs(car.Position.X-437.8f)>.01f) continue;
+                       System.Math.Abs(car.Position.X-x)>.01f) continue;
                     float z=car.Position.Y;
                     if(z>=30 && z<before) { before=z; upstreamStopped=car.Speed<.05f; }
                     if(z<30 && z>after) { after=z; downstreamStopped=car.Speed<.05f; }
@@ -376,7 +573,7 @@ namespace Metropolis.Foundation.Tests
             var net=new RoadNetwork(map.NaturalHeight);
             TrafficExample.Build(net);
             var sim=new TrafficSimulation(net);
-            int east=0,northStreet=0,northAvenue=0;
+            int east=0,northStreet=0,northAvenue=0,eastOuter=0,northOuter=0;
             for(int i=0;i<30*60;i++)
             {
                 int before=sim.Count;
@@ -387,7 +584,12 @@ namespace Metropolis.Foundation.Tests
                 if(car.Forward.X<-.99f)
                 {
                     Assert.AreEqual(Limit-2.3f,car.Position.X,.001);
-                    Assert.AreEqual(-125.5f,car.Position.Y,.001);
+                    if(car.Position.Y>-123)
+                    {
+                        Assert.AreEqual(-121.0928f,car.Position.Y,.001);
+                        eastOuter++;
+                    }
+                    else Assert.AreEqual(-125.5f,car.Position.Y,.001);
                     east++;
                 }
                 else
@@ -401,13 +603,20 @@ namespace Metropolis.Foundation.Tests
                     }
                     else
                     {
-                        Assert.AreEqual(437.8f,car.Position.X,.001);
+                        if(car.Position.X<436)
+                        {
+                            Assert.AreEqual(433.7396f,car.Position.X,.001);
+                            northOuter++;
+                        }
+                        else Assert.AreEqual(437.8f,car.Position.X,.001);
                         northAvenue++;
                     }
                 }
             }
             Assert.Greater(east,0); Assert.Greater(northStreet,0); Assert.Greater(northAvenue,0);
             Assert.AreEqual(0,sim.Completed);
+            Assert.That(eastOuter,Is.InRange(1,east-1));
+            Assert.That(northOuter,Is.InRange(1,northAvenue-1));
             Assert.AreEqual(east+northStreet+northAvenue,sim.Count);
         }
 
@@ -478,14 +687,18 @@ namespace Metropolis.Foundation.Tests
             Run(sim,73*30);
             Assert.Greater(sim.Queued,0);
             Run(sim,47*30);
-            bool upstream=false,downstream=false;
-            for(int id=0;id<TrafficSimulation.Capacity;id++)
+            foreach(float laneX in new[]{437.8f,433.7396f})
             {
-                if(!sim.TryPose(id,1,out var car) || car.Speed>.05f || System.Math.Abs(car.Position.X-437.8f)>.01f) continue;
-                upstream|=car.Position.Y>=30 && car.Position.Y<36;
-                downstream|=car.Position.Y<30 && car.Position.Y>=24;
+                bool head=false,follower=false;
+                for(int id=0;id<TrafficSimulation.Capacity;id++)
+                {
+                    if(!sim.TryPose(id,1,out var car) || car.Speed>.05f ||
+                        System.Math.Abs(car.Position.X-laneX)>.01f) continue;
+                    head|=System.Math.Abs(car.Position.Y+98)<.01f;
+                    follower|=System.Math.Abs(car.Position.Y+92)<.01f;
+                }
+                Assert.IsTrue(head && follower,"02c must show two compact stopped queues");
             }
-            Assert.IsTrue(upstream && downstream,"02c must show the stopped queue spanning the join");
             long trips=sim.Count+sim.Completed;
             sim.SetDemand(TrafficDemand.Off);
             for(int i=0;i<1200*30 && sim.Count>0;i++) sim.Step();

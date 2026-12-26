@@ -17,6 +17,8 @@ namespace Metropolis.Foundation
             new RoadSpec(24,4,50,14), new RoadSpec(32,4,50,22)
         };
         public static RoadSpec Get(RoadKind kind) => Catalog[(int)kind];
+        internal const float Curb=.74f, EdgeStripe=Curb*.91f;
+        internal static float Divider(RoadKind kind) => kind==RoadKind.Boulevard ? .44f : .37f;
     }
 
     // A curve and its length table are sampled once. Drawing, snap and topology
