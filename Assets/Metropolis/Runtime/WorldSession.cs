@@ -224,12 +224,15 @@ namespace Metropolis.Foundation
         }
 
         // RenderMesh submissions expire each frame, even while review captures freeze simulation.
+        static readonly int Season=Shader.PropertyToID("_AtlasSeason");
         void LateUpdate()
         {
             // Also runs after the automated review advances the clock.
             double seconds=clock.RenderSeconds;
             var light=new Daylight(seconds);
             orbit.SetSky(light);
+            var weights=FoliageCalendar.Weights(seconds,ui.PreviewSeason);
+            Shader.SetGlobalVector(Season,new Vector4(weights.X,weights.Y,weights.Z,weights.W));
             land.Animate(seconds,light);
             vehicles?.Submit();
         }

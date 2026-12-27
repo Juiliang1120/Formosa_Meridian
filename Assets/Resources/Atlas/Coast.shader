@@ -83,7 +83,7 @@ Shader "Metropolis/Coast"
                     float band = 1-smoothstep(w,2*w,abs(d-radius));
                     rgb = lerp(rgb,float3(1.,.86,.48),_Point.z*max(band,1-smoothstep(w,2*w,d)));
                 }
-                else if (i.data.y < 1.5) rgb=Leaves(rgb,i.world,i.data.zw);
+                else if (i.data.y < 1.5) rgb=Leaves(rgb,i.world,i.data.zw,i.data.y>1.1 ? 1. : 0.);
                 else rgb*=DayTint();
                 rgb = AerialPerspective(rgb,dist);
                 #ifndef UNITY_COLORSPACE_GAMMA

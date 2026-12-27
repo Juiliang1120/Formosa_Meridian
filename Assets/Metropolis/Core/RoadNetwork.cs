@@ -121,6 +121,8 @@ namespace Metropolis.Foundation
     {
         public readonly V Point;
         public readonly int Level;
+        public float CircleRadius { get; internal set; }
+        public bool HasSignals => Degree>=3 && CircleRadius==0;
         public int Degree { get; internal set; }
         public float Radius { get; internal set; }
         internal RoadNode(V point, int level) { Point=point; Level=level; }
@@ -166,7 +168,7 @@ namespace Metropolis.Foundation
         }
     }
 
-    public sealed class RoadNetwork
+    public sealed partial class RoadNetwork
     {
         readonly Func<float,float,float> height;
         readonly List<RoadPath> paths = new List<RoadPath>();
@@ -178,6 +180,8 @@ namespace Metropolis.Foundation
         {
             public int Index, Cost;
             public RoadPath[] Before, After;
+            public V? Junction;
+            public V[] CirclesBefore, CirclesAfter;
         }
         readonly Stack<Edit> history=new Stack<Edit>(), future=new Stack<Edit>();
         readonly Dictionary<RoadPath,float[]> splits=new Dictionary<RoadPath,float[]>();
@@ -558,6 +562,18 @@ namespace Metropolis.Foundation
 
         void Apply(Edit edit,bool forward)
         {
+            if(edit.Junction.HasValue)
+            {
+                var centre=edit.Junction.Value;
+                SetCircles(forward ? edit.CirclesAfter : edit.CirclesBefore);
+                ChangeMin=centre-new V(32);
+                ChangeMax=centre+new V(32);
+                DirtyBatches.Clear();
+                DirtyBatches.Add(Batch(centre));
+                Revision++;
+                return;
+            }
+            if(forward && edit.CirclesBefore==null) edit.CirclesBefore=circles;
             var remove=forward?edit.Before:edit.After;
             var insert=forward?edit.After:edit.Before;
             ChangeMin=new V(float.MaxValue); ChangeMax=new V(float.MinValue);
@@ -569,6 +585,8 @@ namespace Metropolis.Foundation
             paths.InsertRange(edit.Index,insert);
             Funds+=forward?-edit.Cost:edit.Cost;
             Rebuild();
+            SetCircles(forward ? edit.CirclesAfter ?? edit.CirclesBefore : edit.CirclesBefore);
+            if(forward) edit.CirclesAfter=circles;
             MarkBatches();
 
             void Include(RoadPath p)

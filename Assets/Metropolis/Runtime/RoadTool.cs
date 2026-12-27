@@ -11,6 +11,9 @@ namespace Metropolis.Foundation
         public readonly RoadPath Preview=new RoadPath();
         public RoadKind Kind { get; private set; } = RoadKind.Street;
         public bool Active { get; private set; }
+        public bool Circles { get; private set; }
+        public RoadNode Junction { get; private set; }
+        public float CircleSize { get; private set; }
         public bool Demolish { get; private set; }
         public bool Curve { get; private set; }
         public bool Snap { get; private set; }=true;
@@ -53,7 +56,7 @@ namespace Metropolis.Foundation
         public void Hide()
         {
             if(Visible) ghost.Clear();
-            Visible=false; target=default; Snapped=AtStart=false;
+            Visible=false; Junction=null; CircleSize=0; target=default; Snapped=AtStart=false;
         }
 
         public void Cancel()
@@ -104,8 +107,11 @@ namespace Metropolis.Foundation
             switch(id)
             {
                 case "road":
-                    Active=Demolish||!Active; Demolish=Upgrading=false; Cancel(); break;
+                    Active=Circles||Demolish||!Active; Circles=Demolish=Upgrading=false; Cancel(); break;
+                case "roundabout":
+                    Active=Circles=!Circles; Demolish=Upgrading=false; Cancel(); break;
                 case "demo":
+                    Circles=false;
                     Upgrading=false; Demolish=!Demolish; Active=Demolish; Cancel(); break;
                 case "road0": case "road1": case "road2": case "road3":
                     Kind=(RoadKind)(id[4]-'0'); break;
@@ -125,7 +131,7 @@ namespace Metropolis.Foundation
                     if(handle.HasValue) handle=null;
                     else if(Drawing) Cancel();
                     else if(Upgrading) { Upgrading=false; Cancel(); }
-                    else { Active=Demolish=false; Cancel(); }
+                    else { Active=Circles=Demolish=false; Cancel(); }
                     break;
                 default: return false;
             }
@@ -137,6 +143,21 @@ namespace Metropolis.Foundation
         {
             if(!Active) return;
             V raw=new V(hit.x,hit.z);
+            if(Circles)
+            {
+                var node=Network.JunctionNear(raw,Math.Max(13,tolerance));
+                if(!click && Visible && node==Junction) return;
+                ghost.Clear();
+                Visible=true;
+                Junction=node;
+                CircleSize=Network.RoundaboutRadius(node);
+                if(node==null) return;
+                if(click && CircleSize>0 && Network.ToggleRoundabout(node)) { Changed(); return; }
+                ghost.Shape.Ring(node.Point,0,CircleSize>0 ? CircleSize : 4,
+                    CircleSize==0 ? 0xff7769 : node.CircleRadius>0 ? 0xffcd78 : 0x98ffce);
+                ghost.Upload();
+                return;
+            }
             if(Demolish || Upgrading)
             {
                 bool hitRoad=Network.PickEdge(raw,out var edge);

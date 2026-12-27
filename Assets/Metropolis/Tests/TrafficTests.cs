@@ -450,6 +450,130 @@ namespace Metropolis.Foundation.Tests
             return net;
         }
 
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void RoundaboutUsesTheCounterclockwiseLaneAndClearsTheIsland(int exit)
+        {
+            var net=SignalCross(100);
+            var centre=new V(100-Limit);
+            var node=net.JunctionNear(centre,1);
+            Assert.IsTrue(net.ToggleRoundabout(node));
+            var flow=Manual(net);
+            Assert.AreEqual(0,flow.SignalCount);
+            Assert.IsTrue(flow.Dispatch(0,exit));
+            int arc=0;
+            for(int i=0;i<1800 && flow.Count>0;i++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var car)) continue;
+                V d=car.Position-centre;
+                Assert.GreaterOrEqual(d.Length(),node.CircleRadius-.01f);
+                if(d.Length()>node.CircleRadius+.015f) continue;
+                Assert.Greater(d.X*car.Forward.Y-d.Y*car.Forward.X,0);
+                arc++;
+            }
+            Assert.Greater(arc,0);
+            Assert.AreEqual(1,flow.Completed);
+        }
+
+        [Test]
+        public void IslandAndSignalsFollowEditsWithoutChangingFunds()
+        {
+            var net=SignalCross(100);
+            var flow=Manual(net);
+            var centre=new V(100-Limit);
+            var node=net.JunctionNear(centre,1);
+            var funds=net.Funds;
+            Assert.IsTrue(net.ToggleRoundabout(node));
+            flow.Synchronize();
+            Assert.AreEqual(0,flow.SignalCount);
+            var mesh=new RoadGeometry(new RegionMap());
+            mesh.Render(net,false);
+            Assert.IsTrue(mesh.Canopies.Exists(t=>t.Point==centre));
+            Assert.IsFalse(mesh.Indices.Exists(i=>i<0 || i>=mesh.Vertices.Count));
+            Assert.IsTrue(net.Undo());
+            flow.Synchronize();
+            Assert.AreEqual(4,flow.SignalCount);
+            Assert.AreEqual(0,net.RoundaboutCount);
+            Assert.IsTrue(net.Redo());
+            Assert.AreEqual(1,net.RoundaboutCount);
+            Assert.IsTrue(net.Remove(net.Paths[1]));
+            Assert.AreEqual(0,net.RoundaboutCount);
+            Assert.IsTrue(net.Undo());
+            Assert.AreEqual(1,net.RoundaboutCount);
+            Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(centre,1)));
+            flow.Synchronize();
+            Assert.AreEqual(4,flow.SignalCount);
+            Assert.AreEqual(funds,net.Funds);
+        }
+
+        [Test]
+        public void RoundaboutRejectsNarrowArmsWithoutTouchingHistory()
+        {
+            var net=Flat();
+            Add(net,-100*V.UnitX,100*V.UnitX,RoadKind.Boulevard);
+            Add(net,V.Zero,100*V.UnitY,RoadKind.Alley);
+            int revision=net.Revision;
+            Assert.IsFalse(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+            Assert.IsFalse(net.ToggleRoundabout(net.JunctionNear(V.One*80,1)));
+            Assert.AreEqual(revision,net.Revision);
+            Assert.AreEqual(3,Manual(net).SignalCount);
+        }
+
+        [Test]
+        public void ThreeWideApproachesCanShareAnIsland()
+        {
+            var net=Flat();
+            Add(net,-100*V.UnitX,100*V.UnitX,RoadKind.Boulevard);
+            Add(net,V.Zero,100*V.UnitY,RoadKind.Boulevard);
+            Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+            Assert.AreEqual(0,Manual(net).SignalCount);
+        }
+
+        [Test]
+        public void FoliageBlendsThroughMonthBoundariesAndLeapDay()
+        {
+            var epoch=FoliageCalendar.Epoch;
+            for(int i=0;i<48;i++)
+            {
+                double seconds=(epoch.AddMonths(i)-epoch).TotalDays*1440-Daylight.StartMinute;
+                var weights=FoliageCalendar.Weights(seconds);
+                Assert.AreEqual(1,weights.X+weights.Y+weights.Z+weights.W,1e-6);
+                Assert.Less((weights-FoliageCalendar.Weights(seconds-.1)).Length(),.00001f);
+                if(i%3==0) Assert.AreEqual(FoliageCalendar.Weights(0,(i/3+1)%4),weights);
+            }
+        }
+
+        [Test]
+        public void OnlyTheConvertedJunctionLosesItsSignalsAndMasts()
+        {
+            var net=Flat();
+            TrafficExample.Build(net);
+            var flow=Manual(net);
+            var east=net.JunctionNear(new V(440,-130),1);
+            var west=net.JunctionNear(new V(270,-130),1);
+            var mesh=new RoadGeometry(new RegionMap());
+            Assert.AreEqual(14,flow.SignalCount);
+            Assert.IsTrue(net.ToggleRoundabout(east));
+            flow.Synchronize();
+            Assert.IsFalse(east.HasSignals);
+            Assert.IsTrue(west.HasSignals);
+            Assert.AreEqual(10,flow.SignalCount);
+            mesh.RenderSignals(flow);
+            Assert.IsFalse(mesh.Vertices.Exists(v=>V.Distance(v.Point,east.Point)<40));
+            Assert.IsTrue(mesh.Vertices.Exists(v=>V.Distance(v.Point,west.Point)<40 && v.Emissive));
+            Run(flow,22*SimulationClock.Hz);
+            mesh.RenderSignals(flow);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>V.Distance(v.Point,west.Point)<40 && v.Rgb==0xffc122));
+            Assert.IsFalse(mesh.Vertices.Exists(v=>V.Distance(v.Point,east.Point)<40));
+            Assert.IsTrue(net.Undo());
+            flow.Synchronize();
+            Assert.AreEqual(14,flow.SignalCount);
+            mesh.RenderSignals(flow);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>V.Distance(v.Point,east.Point)<40 && v.Emissive));
+        }
+
         static void CheckLights(TrafficSimulation flow,SignalAspect eastWest,SignalAspect northSouth)
         {
             Assert.AreEqual(4,flow.SignalCount);

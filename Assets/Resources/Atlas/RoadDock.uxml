@@ -3,6 +3,7 @@
     <ui:VisualElement name="trafficTray" class="row">
       <ui:Label name="flowTitle"/>
       <ui:Button name="flowOff"/><ui:Button name="flowLight"/><ui:Button name="flowNormal"/><ui:Button name="flowHeavy"/>
+      <ui:Button name="roundabout"/>
       <ui:Label name="carsTitle"/><ui:Label name="carsValue" class="number"/>
       <ui:Label name="speedTitle"/><ui:Label name="speedValue" class="number"/>
       <ui:Label name="queueTitle"/><ui:Label name="queueValue" class="number"/>
@@ -67,7 +68,7 @@
         <ui:Button name="max" text="8×" class="number speed"/>
         <ui:Label name="time" class="number"/><ui:Label name="date"/>
       </ui:VisualElement>
-      <ui:VisualElement class="row" name="seasonBlock"><ui:VisualElement name="sunArt" class="art" picking-mode="Ignore"/><ui:Label name="season"/></ui:VisualElement>
+      <ui:VisualElement class="row" name="seasonBlock"><ui:VisualElement name="sunArt" class="art" picking-mode="Ignore"/><ui:Button name="seasonPreview"/></ui:VisualElement>
       <ui:VisualElement class="row" name="demand"><ui:Label name="demandTitle"/>
         <ui:VisualElement class="row demand"><ui:Label name="demand0"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand0"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand1"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand1"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand2"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand2"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand3"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand3"/></ui:VisualElement></ui:VisualElement>
       </ui:VisualElement>

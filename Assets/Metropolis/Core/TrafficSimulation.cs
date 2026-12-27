@@ -162,10 +162,10 @@ namespace Metropolis.Foundation
         {
             ref readonly var lane=ref routes.Lanes[c.Arc];
             if(c.Reserved && c.Distance>=c.Stop-.001f && c.Span==0)
-                c.Span=distances[(id+1)*CrossingPath.Samples-1];
+                c.Span=lengths[id];
             if(c.Span>0)
             {
-                float target=Math.Min(8,Math.Min(lane.Speed,routes.Lanes[itinerary[c.Next]].Speed));
+                float target=Math.Min(paths[id].Circulating ? 6 : 8,Math.Min(lane.Speed,routes.Lanes[itinerary[c.Next]].Speed));
                 c.Speed=Math.Min(target,c.Speed+3*Dt);
                 float previous=c.Crossing;
                 c.Crossing+=c.Speed*Dt;
@@ -183,7 +183,7 @@ namespace Metropolis.Foundation
             int leader=Leader(id,c);
             float limit=leader<0 ? c.Stop : Math.Min(c.Stop,cars[leader].Distance-Spacing);
             float remaining=Math.Max(0,limit-c.Distance);
-            float exitSpeed=c.Reserved ? Math.Min(8,routes.Lanes[itinerary[c.Next]].Speed) : 0;
+            float exitSpeed=c.Reserved ? Math.Min(paths[id].Circulating ? 6 : 8,routes.Lanes[itinerary[c.Next]].Speed) : 0;
             float safe=MathF.Sqrt(exitSpeed*exitSpeed+2*4*remaining);
             c.Speed=Math.Min(Math.Min(safe,lane.Speed),c.Speed+3*Dt);
             c.Distance+=Math.Min(remaining,c.Speed*Dt);

@@ -40,7 +40,7 @@ Shader "Metropolis/Road"
                 int kind=(int)round(data.x);
                 if(kind==0) return rgb;
                 float dist=distance(_WorldSpaceCameraPos,world);
-                if(kind==5) return AerialPerspective(Leaves(rgb,world,data.yz),dist);
+                if(kind==5) return AerialPerspective(Leaves(rgb,world,data.yz,0.),dist);
 
                 float2 p=world.xz;
                 float shade=ShadeAt(p);

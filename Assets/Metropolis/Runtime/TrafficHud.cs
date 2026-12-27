@@ -14,6 +14,9 @@ namespace Metropolis.Foundation
             Tool("flowLight","Light","低");
             Tool("flowNormal","Normal","一般");
             Tool("flowHeavy","Heavy","高");
+            Tool("roundabout","Roundabout","圓環");
+            tools["roundabout"].tooltip=L("Click a junction to convert or restore it · restarts trips",
+                "點選路口改建或還原 · 會重啟行程");
             Text("carsTitle","Vehicles","車輛");
             Text("speedTitle","Average","均速");
             Text("queueTitle","Waiting","排隊");
@@ -35,7 +38,7 @@ namespace Metropolis.Foundation
             {
                 if(roads.Active)
                 {
-                    roads.Command(roads.Demolish?"demo":"road");
+                    roads.Command(roads.Circles?"roundabout":roads.Demolish?"demo":"road");
                     DismissInfo();
                     UpdateTools();
                 }

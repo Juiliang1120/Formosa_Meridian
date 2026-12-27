@@ -6,21 +6,29 @@ namespace Metropolis.Foundation
     // Use the same cubic for conflict checks, metre-based following and display.
     internal readonly struct CrossingPath
     {
-        internal const int Samples=16;
+        internal const int Samples=48;
+        readonly CircularMove circle;
+        internal readonly bool Circulating;
+        int Steps => Circulating ? Samples : 16;
         readonly V p,a,b,q;
 
-        public CrossingPath(in TrafficRoutes.Lane from,int source,in TrafficRoutes.Lane to,int target)
+        public CrossingPath(in TrafficRoutes.Lane from,int source,in TrafficRoutes.Lane to,int target,RoadNode node)
         {
             p=from.Sample(from.Exit,source,0,out V f);
             q=to.Sample(to.Entry,target,0,out V g);
+            Circulating=node.CircleRadius>0;
+            circle=Circulating ? new CircularMove(node,p,f,q,g) : default;
             float reach=.45f*V.Distance(p,q);
             a=p+f*Math.Min(reach,(from.Edge.Length-from.Exit)*.65f);
             b=q-g*Math.Min(reach,to.Entry*.65f);
         }
 
-        CrossingPath(V start,V first,V last,V end) { p=start; a=first; b=last; q=end; }
+        CrossingPath(V start,V first,V last,V end) { circle=default; Circulating=false; p=start; a=first; b=last; q=end; }
 
         V At(float t,out V forward)
+            => Circulating ? circle.At(p,q,t,out forward) : Cubic(p,a,b,q,t,out forward);
+
+        internal static V Cubic(V p,V a,V b,V q,float t,out V forward)
         {
             V mid=V.Lerp(a,b,t);
             V left=V.Lerp(V.Lerp(p,a,t),mid,t);
@@ -29,25 +37,27 @@ namespace Metropolis.Foundation
             return V.Lerp(left,right,t);
         }
 
-        public void Measure(float[] table,int start)
+        public float Measure(float[] table,V[] track,int start)
         {
             V prev=p;
             float length=0;
-            for(int i=1;i<=Samples;i++)
+            for(int i=1;i<=Steps;i++)
             {
-                V next=At((float)i/Samples,out _);
+                V next=At((float)i/Steps,out _);
+                if(Circulating) track[start+i-1]=next;
                 length+=V.Distance(prev,next);
                 table[start+i-1]=length;
                 prev=next;
             }
+            return length;
         }
 
         public V Sample(float distance,float[] table,int start,out V forward)
         {
             int i=0;
-            while(i<Samples-1 && table[start+i]<distance) i++;
+            while(i<Steps-1 && table[start+i]<distance) i++;
             float low=i==0 ? 0 : table[start+i-1];
-            float t=(i+(distance-low)/Math.Max(.00001f,table[start+i]-low))/Samples;
+            float t=(i+(distance-low)/Math.Max(.00001f,table[start+i]-low))/Steps;
             V point=At(t,out forward);
             forward=V.Normalize(forward.LengthSquared()>.000001f ? forward : a-p);
             return point;

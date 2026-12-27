@@ -22,13 +22,23 @@ static class TrafficReplay
         return Overlap(f) && Overlap(Right(f)) && Overlap(g) && Overlap(Right(g));
     }
 
-    public static void Check()
+    public static void Check(int roundabouts=0)
     {
         var atlas=new CityAtlas(key=>File.ReadAllBytes(Path.Combine("Assets","Resources","Atlas",key+".bytes")));
         var poses=new VehiclePose[TrafficSimulation.Capacity];
         foreach(var map in new[]{CityMap.JadeInlet,CityMap.Tamsui,CityMap.Keelung})
         {
-            var flow=atlas.Open(map).Traffic;
+            var city=atlas.Open(map);
+            var flow=city.Traffic;
+            if(roundabouts>0)
+            {
+                foreach(var node in city.Roads.Nodes)
+                    if(node.Degree==4 && (roundabouts==2 || node.Point.X==440) && !city.Roads.ToggleRoundabout(node))
+                        throw new InvalidOperationException($"Cannot convert {map} {node.Point}");
+                if(city.Roads.RoundaboutCount!=roundabouts) throw new InvalidOperationException("Missing island");
+                flow.Synchronize();
+                Console.Write($"{roundabouts} roundabout(s) · ");
+            }
             long trips=0, queuedSteps=0;
             for(int tick=1;tick<=60000;tick++)
             {

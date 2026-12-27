@@ -186,7 +186,7 @@ namespace Metropolis.Foundation.Tests
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Metropolis/Scenes/Traffic.unity"));
             var dock=Resources.Load<VisualTreeAsset>("Atlas/RoadDock").CloneTree();
-            foreach(var id in new[]{"bus","flowOff","flowLight","flowNormal","flowHeavy"})
+            foreach(var id in new[]{"bus","flowOff","flowLight","flowNormal","flowHeavy","roundabout","seasonPreview"})
                 Assert.IsNotNull(dock.Q<Button>(id),id);
             foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})
                 Assert.IsNotNull(dock.Q<Label>(id),id);

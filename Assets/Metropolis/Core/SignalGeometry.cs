@@ -24,21 +24,90 @@ namespace Metropolis.Foundation
                 var aspect=flow.SignalAt(i);
                 int color=aspect==SignalAspect.Green ? 0x21ffa1 : aspect==SignalAspect.Yellow ? 0xffc122 : 0xff3529;
 
-                Box(pole,.38f,0,.42f,.96f,.42f,0x344149);
-                Box(pole,3.3f,0,.19f,5.5f,.19f,0x849395);
-                Box(pole,1.02f,0,.23f,.16f,.23f,0xe8b549);
-                Box((pole+head)*.5f,5.82f,0,pole-head+.28f,.17f,.2f,0x66787d);
-                Box(head,5.51f,0,.16f,.7f,.16f,0x495660);
-                Box(head,5.08f,0,2.78f,1.09f,.56f,0x303b43);
-                Box(head,5.08f,.28f,2.68f,.99f,.05f,0xadb5a8);
-                Box(head,5.08f,.31f,2.6f,.91f,.05f,0x141f25);
-                Box(head,5.63f,.06f,2.52f,.09f,.62f,color,true);
+                // Galvanised tapered mast, anchor plate, collars and gusset.
+                Box(pole,.14f,0,.55f,.26f,.55f,0x596368);
+                for(int k=0;k<4;k++)
+                    Box(pole+((k&1)==0 ? -.21f : .21f),.3f,(k<2 ? -.21f : .21f),.065f,.085f,.065f,0xa6afb0);
+                Mast(.24f,.21f,.88f,.17f,0x35424a);
+                Mast(.88f,.17f,.98f,.115f,0x606e72);
+                Mast(.98f,.115f,6.05f,.074f,0x88999c);
+                Mast(1.09f,.122f,1.23f,.122f,0xf2bd54);
+                Mast(5.68f,.12f,5.96f,.12f,0x46545b);
+                Mast(6.05f,.10f,6.11f,0,0xc1ceca);
+                Box((pole+head-.74f)*.5f,5.84f,0,pole-head+.99f,.17f,.18f,0x63757b);
+                Box((pole+head-.74f)*.5f,5.93f,0,pole-head+.99f,.025f,.19f,0xa0aeae);
+                int brace=Vertices.Count;
+                Box(pole-.66f,5.32f,0,1.32f,.09f,.10f,0x596a72);
+                for(int k=0;k<8;k++)
+                {
+                    var v=Vertices[brace+k];
+                    Vertices[brace+k]=new Vertex(v.Point,v.Y+((k&1)==0 ? .49f : -.49f),v.Rgb,255);
+                }
+                // Three service doors and two saddle brackets behind the backplate.
+                for(int bracket=-1;bracket<=1;bracket+=2)
+                {
+                    Box(head+bracket*.65f,5.56f,-.18f,.105f,.64f,.115f,0x475760);
+                    Box(head+bracket*.65f,5.82f,-.06f,.15f,.25f,.36f,0x455059);
+                }
+                Panel(1.39f,.55f,-.23f,.24f,0x35444b);
+                Panel(1.35f,.51f,.24f,.27f,0xbac6bd);
+                Panel(1.31f,.47f,.27f,.31f,0x111b21);
+                Box(head,5.65f,.11f,2.36f,.055f,.26f,color,true);
                 for(int lens=0;lens<3;lens++)
                 {
                     float x=head+(lens-1)*.85f;
                     bool lit=(int)aspect==lens;
-                    Disc(x,.34f,.396f,0x455158,false);
-                    Disc(x,.36f,.336f,lit ? color : 0x1e282f,lit);
+                    Box(x,5.08f,-.26f,.77f,.85f,.08f,0x212e36);
+                    for(int j=-1;j<=1;j++)
+                        Box(x,5.06f+.12f*j,-.31f,.46f,.035f,.035f,0x47565c);
+                    Disc(x,.325f,.395f,0x607077,false);
+                    Disc(x,.34f,.365f,0x0e181e,false);
+                    Disc(x,.36f,.31f,lit ? color : 0x263239,lit);
+                    Disc(x,.375f,.245f,lit ? (lens==0 ? 0xff5740 : lens==1 ? 0xffdb62 : 0x59ffbc) : 0x202a30,lit);
+                    // Rolled visor lip and a shaded inner face, open at the bottom.
+                    int first=Vertices.Count;
+                    for(int j=0;j<=12;j++)
+                    {
+                        float angle=(j-1)*MathF.PI/10;
+                        float u=MathF.Cos(angle),v=MathF.Sin(angle);
+                        float z=.47f+.25f*v;
+                        Point(x+.38f*u,5.08f+.38f*v,.31f,0x24333b,false);
+                        Point(x+.38f*u,5.08f+.38f*v,z,0x45565c,false);
+                        Point(x+.35f*u,5.08f+.35f*v,z,0x7c8888,false);
+                        Point(x+.35f*u,5.08f+.35f*v,.33f,0x0f181d,false);
+                        if(j>0) for(int a=first+(j-1)*4;a<first+j*4-1;a++)
+                        {
+                            Triangle(a,a+1,a+4); Triangle(a+1,a+5,a+4);
+                        }
+                    }
+                }
+
+                void Mast(float low,float bottom,float high,float top,int rgb)
+                {
+                    int start=Vertices.Count;
+                    for(int j=0;j<10;j++)
+                    {
+                        float a=j*MathF.PI*.2f,u=MathF.Cos(a),v=MathF.Sin(a);
+                        int tint=u<-.4f ? rgb-0x171717 : u>.4f ? rgb+0x0c0c0c : rgb;
+                        Point(pole+bottom*u,low,bottom*v,tint,false);
+                        Point(pole+top*u,high,top*v,tint,false);
+                        int k=start+2*j,m=start+2*((j+1)%10);
+                        Triangle(k,m,k+1); if(top>0) Triangle(k+1,m,m+1);
+                    }
+                }
+
+                void Panel(float w,float h,float back,float face,int rgb)
+                {
+                    int first=Vertices.Count;
+                    for(int j=0;j<8;j++)
+                    {
+                        float x=head+(j<2 || j>=6 ? 1 : -1)*(w-((j+1)%4<2 ? 0 : .09f));
+                        float y=5.08f+(j<4 ? 1 : -1)*(h-((j+1)%4<2 ? .09f : 0));
+                        Point(x,y,back,rgb,false); Point(x,y,face,rgb,false);
+                        int k=first+2*j,m=first+2*((j+1)%8);
+                        Triangle(k,m,k+1); Triangle(m,m+1,k+1);
+                        if(j>=2) { Triangle(first,k-2,k); Triangle(first+1,k+1,k-1); }
+                    }
                 }
 
                 void Point(float x,float y,float z,int rgb,bool lit) =>
@@ -46,7 +115,7 @@ namespace Metropolis.Foundation
 
                 void Disc(float x,float z,float radius,int rgb,bool lit)
                 {
-                    const int sides=12;
+                    const int sides=24;
                     int start=Vertices.Count;
                     Point(x,5.08f,z,rgb,lit);
                     for(int k=0;k<sides;k++)

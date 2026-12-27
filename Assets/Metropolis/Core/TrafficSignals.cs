@@ -42,14 +42,14 @@ namespace Metropolis.Foundation
             Array.Fill(phase,-1);
             int nodes=0,arms=0;
             foreach(var node in roads.Nodes)
-                if(node.Degree>=3) { nodes++; arms+=node.Degree; }
+                if(node.HasSignals) { nodes++; arms+=node.Degree; }
             signalNodes=new int[nodes];
             signals=new int[arms];
             nodes=arms=0;
             for(int n=0;n<routes.NodeCount;n++)
             {
                 var node=roads.Nodes[n];
-                if(node.Degree<3) continue;
+                if(!node.HasSignals) continue;
                 signalNodes[nodes++]=n;
                 int start=arms;
                 foreach(int edge in roads.Incident(node))
@@ -98,6 +98,8 @@ namespace Metropolis.Foundation
         readonly int[] waiting=new int[Capacity], active=new int[Capacity];
         readonly CrossingPath[] paths=new CrossingPath[Capacity];
         readonly float[] distances=new float[Capacity*CrossingPath.Samples];
+        readonly V[] tracks=new V[Capacity*CrossingPath.Samples];
+        readonly float[] lengths=new float[Capacity];
         int activeCount;
 
         void ReserveCrossings()
@@ -113,7 +115,9 @@ namespace Metropolis.Foundation
                     c.Requested=tick;
                     int prior=c.Turn!=Either ? c.Turn : routes.Lanes[c.Arc].LaneCount==2 ? c.Lane : Either;
                     c.ExitLane=EntryLane(c.Next,c.End,prior);
-                    paths[id]=new CrossingPath(routes.Lanes[c.Arc],c.Lane,routes.Lanes[itinerary[c.Next]],c.ExitLane);
+                    paths[id]=new CrossingPath(routes.Lanes[c.Arc],c.Lane,routes.Lanes[itinerary[c.Next]],c.ExitLane,
+                        roads.Nodes[routes.Lanes[c.Arc].To]);
+                    lengths[id]=paths[id].Measure(distances,tracks,id*CrossingPath.Samples);
                 }
                 if(Aspect(c.Arc)!=SignalAspect.Green) continue;
                 int i=count++;
@@ -133,7 +137,6 @@ namespace Metropolis.Foundation
                 c.Reserved=true;
                 active[activeCount++]=id;
                 gates[node].Active++;
-                paths[id].Measure(distances,id*CrossingPath.Samples);
             }
         }
 
@@ -145,7 +148,7 @@ namespace Metropolis.Foundation
             if(gates[node].Active>0)
             {
                 // A two-arm bend or lane drop retains the alternating single gate.
-                if(gates[node].Phases==0) return false;
+                if(gates[node].Phases==0 && !paths[id].Circulating) return false;
                 for(int i=0;i<activeCount;i++)
                 {
                     int other=active[i];
@@ -159,7 +162,8 @@ namespace Metropolis.Foundation
                         if(!sameExit || a.Crossing<12) return false;
                         ahead++;
                     }
-                    else if(sameExit || !paths[id].Disjoint(paths[other])) return false;
+                    else if(sameExit || (paths[id].Circulating ?
+                        RingConflict(id,other) : !paths[id].Disjoint(paths[other]))) return false;
                 }
             }
             // Budget a downstream berth for every car still crossing, even
@@ -167,6 +171,26 @@ namespace Metropolis.Foundation
             ref readonly var lane=ref routes.Lanes[exit];
             if(ahead>0 && lane.Exit-lane.Entry<ahead*Spacing) return false;
             return EntryGap(exit,c.ExitLane)>=(ahead+1)*Spacing;
+        }
+
+        // Reserve the remainder of each circulating path. Bound every pair
+        // of sampled segments by half a vehicle diagonal plus a chord.
+        // An entering car yields until the conflicting sector clears.
+        bool RingConflict(int id,int other)
+        {
+            const int n=CrossingPath.Samples;
+            int first=other*n;
+            while(first<(other+1)*n && distances[first]<cars[other].Crossing) first++;
+            for(int i=id*n;i<(id+1)*n;i++)
+            {
+                float len=distances[i]-(i==id*n ? 0 : distances[i-1]);
+                for(int j=first;j<(other+1)*n;j++)
+                {
+                    float gap=5+len+distances[j]-(j==other*n ? 0 : distances[j-1]);
+                    if(V.DistanceSquared(tracks[i],tracks[j])<gap*gap) return true;
+                }
+            }
+            return false;
         }
 
         void Release(int id,int node)

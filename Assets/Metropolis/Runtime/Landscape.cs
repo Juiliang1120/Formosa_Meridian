@@ -211,8 +211,9 @@ namespace Metropolis.Foundation
             Shadows.Add(canopy);
             if(roads) locations.Add(canopy);
             int start=points.Count;
-            Add(p+Vector3.up*h,Tint(crown,1.16f),p.y,1);
-            Add(p+Vector3.up*(h*.18f),Tint(crown,.43f),p.y,1);
+            float species=pine ? 1.25f : 1f;
+            Add(p+Vector3.up*h,Tint(crown,1.16f),p.y,species);
+            Add(p+Vector3.up*(h*.18f),Tint(crown,.43f),p.y,species);
             // Keep the same number of random draws per tree as the original map.
             for(int i=0;i<Sectors;i++)
             {
@@ -221,11 +222,11 @@ namespace Metropolis.Foundation
                 float waviness=i<3 ? Random01() : k;
                 float r=radius*(.83f+.33f*f);
                 Add(p+top*r*(pine?.37f:.73f)+Vector3.up*(h*(.69f+.17f*g)),
-                    Tint(crown,.97f+.14f*k),p.y,1,top*.68f);
+                    Tint(crown,.97f+.14f*k),p.y,species,top*.68f);
                 Add(p+mid*radius*(pine?.79f:1.08f)*(1.14f-.3f*f)+Vector3.up*(h*(.43f+.17f*waviness)),
-                    Tint(crown,.82f+.16f*g),p.y,1,mid*.97f);
+                    Tint(crown,.82f+.16f*g),p.y,species,mid*.97f);
                 Add(p+low*r*(pine?1f:.84f)+Vector3.up*(h*((pine?.20f:.29f)+.12f*g)),
-                    Tint(crown,.56f+.13f*f),p.y,1,low*.94f);
+                    Tint(crown,.56f+.13f*f),p.y,species,low*.94f);
                 int a=start+2+3*i,b=start+2+3*((i+1)%Sectors);
                 Triangle(start,b,a); Triangle(a,b,a+1); Triangle(b,b+1,a+1);
                 Triangle(a+1,b+1,a+2); Triangle(b+1,b+2,a+2); Triangle(start+1,a+2,b+2);

@@ -88,6 +88,35 @@ namespace Metropolis.Foundation
                 if(city!=jade || clock.Tick!=tick || !orbit.View.Equals(view))
                     throw new InvalidOperationException("Failed to resume Jade Inlet");
                 yield return Capture(folder,"07-resumed");
+                // Use the player tool so the road batch, shadows and traffic
+                // all rebuild together. Keep the west junction signalised.
+                ui.RoadCommand("roundabout");
+                roads.Point(new Vector3(440,0,-130),4,true);
+                ui.RoadCommand("roundabout");
+                if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10)
+                    throw new InvalidOperationException("Roundabout did not replace four signals");
+                ui.RoadCommand("flowHeavy");
+                orbit.View=(new Vector2(440,-130),88f,-16f,68f);
+                int untilNoon=(720+1440-(int)((clock.Tick/SimulationClock.Hz+Daylight.StartMinute)%1440))%1440;
+                while(untilNoon>0)
+                {
+                    int step=Math.Min(60,untilNoon);
+                    Run(step);
+                    untilNoon-=step;
+                    yield return null;
+                }
+                yield return Capture(folder,"08-roundabout");
+                orbit.View=(new Vector2(440,-130),184f,-38f,49f);
+                Run(0);
+                var names=new[]{"winter","spring","summer","autumn"};
+                foreach(int season in new[]{1,2,3,0})
+                {
+                    ui.SetSeasonPreview(season);
+                    ui.Refresh(clock,string.Empty);
+                    yield return Capture(folder,"09-"+names[season]);
+                }
+                ui.SetSeasonPreview(-1);
+                ui.Refresh(clock,string.Empty);
                 Debug.Log("Traffic review captured: "+folder);
                 Application.OpenURL(new Uri(folder+Path.DirectorySeparatorChar).AbsoluteUri);
             }

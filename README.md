@@ -1,6 +1,6 @@
 # Project Metropolis
 
-原創城市模擬專案。Phase 02 道路建造有條件通過，目前開發 Phase 03 交通模擬。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
+原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
 
 ## 各階段驗收報告
 
@@ -9,8 +9,11 @@
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。雲端核心 157/157，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
-## Phase 03 · 交通模擬（開發中）
+## Phase 03 · 交通模擬（驗收中）
+
+**[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　「交通 → 圓環」點選十字路口，該路口即移除號誌並改採環內車優先。再點一次可還原。按底欄季節預覽四季樹色。[圓環預覽](docs/screenshots/phase03-roundabout.jpg) · [號誌近景](docs/screenshots/phase03-signal-detail.jpg)
 
 **[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大青嶼灣東側十字路口。選「交通 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
 

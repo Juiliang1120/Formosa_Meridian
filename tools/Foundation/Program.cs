@@ -202,6 +202,11 @@ static class Program
         CheckTraffic();
         CheckLocalMeshes(map);
         if(Array.IndexOf(args,"--multilane")>=0) TrafficReplay.Check();
+        if(Array.IndexOf(args,"--roundabouts")>=0)
+        {
+            TrafficReplay.Check(1);
+            TrafficReplay.Check(2);
+        }
         var second = new RegionMap();
         int wet=0, dry=0;
         float min=float.MaxValue, max=float.MinValue;

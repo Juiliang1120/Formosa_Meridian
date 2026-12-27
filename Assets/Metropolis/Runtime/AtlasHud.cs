@@ -384,12 +384,24 @@ namespace Metropolis.Foundation
         static readonly string[] Seasons={"Winter","Spring","Summer","Autumn"};
         static readonly string[] SeasonsTC={"冬季","春季","夏季","秋季"};
 
+        public int PreviewSeason { get; private set; }=-1;
+        public void SetSeasonPreview(int index)
+        {
+            PreviewSeason=index;
+            displayedMinute=-1;
+        }
+
         public bool RoadCommand(string id)
         {
             if(roads==null || IsModal || Hidden) return false;
+            if(id=="seasonPreview")
+            {
+                SetSeasonPreview(PreviewSeason==3 ? -1 : PreviewSeason+1);
+                return true;
+            }
             if(flow!=null && TrafficCommand(id)) return true;
             if(!roads.Command(id)) return false;
-            if(roads.Active && trafficOpen) ToggleTraffic(false);
+            if(roads.Active && !roads.Circles && trafficOpen) ToggleTraffic(false);
             flow?.Synchronize();
             DismissInfo(); UpdateTools();
             if(selected.HasValue && (id=="undo" || id=="redo")) Selection(selected);
@@ -408,10 +420,15 @@ namespace Metropolis.Foundation
                 if(roads==null) labels["date"].text = chinese ? $"第 {day} 天" : $"Day {day}";
                 else
                 {
-                    var date=new DateTime(2026,4,1).AddDays(day-1);
+                    var date=FoliageCalendar.Epoch.AddDays(day-1);
                     labels["date"].text=chinese?$"{date.Year} 年 {date.Month} 月":date.ToString("MMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
-                    int season=(date.Month%12)/3;
-                    Text("season",Seasons[season],SeasonsTC[season]);
+                    bool preview=PreviewSeason>=0;
+                    int season=preview ? PreviewSeason : (date.Month%12)/3;
+                    var button=tools["seasonPreview"];
+                    button.text=L(Seasons[season],SeasonsTC[season])+(preview ? " *" : "");
+                    button.tooltip=L("Preview foliage · Winter / Spring / Summer / Autumn / Auto",
+                        "預覽樹色 · 冬季／春季／夏季／秋季／自動");
+                    Active("seasonPreview",preview);
                 }
                 labels["time"].text = $"{minute/60%24:00}:{minute%60:00}";
             }

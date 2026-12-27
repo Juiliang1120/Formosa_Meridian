@@ -3,6 +3,27 @@ using System.Numerics;
 
 namespace Metropolis.Foundation
 {
+    public static class FoliageCalendar
+    {
+        public static readonly DateTime Epoch=new DateTime(2026,4,1);
+        static readonly Vector4[] Seasons={Vector4.UnitX,Vector4.UnitY,Vector4.UnitZ,Vector4.UnitW};
+
+        // One calendar month either side of each change, with a full month
+        // at peak colour. Date arithmetic keeps leap days in sync with the HUD.
+        public static Vector4 Weights(double seconds,int preview=-1)
+        {
+            if(preview>=0) return Seasons[preview];
+            double days=(seconds+Daylight.StartMinute)/1440;
+            var date=Epoch.AddDays(Math.Floor(days));
+            int season=date.Month%12/3;
+            if(date.Month%3==1) return Seasons[season];
+            float t=(float)((date.Day-1+days-Math.Floor(days))/DateTime.DaysInMonth(date.Year,date.Month));
+            if(date.Month%3==0) { season=(season+3)%4; t+=1; }
+            t*=.5f;
+            return Vector4.Lerp(Seasons[season],Seasons[(season+1)%4],t*t*(3-2*t));
+        }
+    }
+
     // The HUD advances one minute per simulated second. Keep the presentation
     // clock continuous between ticks, including the wrap from midnight to 00:01.
     public readonly struct Daylight

@@ -411,6 +411,7 @@ namespace Metropolis.Foundation
             arms.Clear();
             foreach(int index in indices) arms.Add(new RoadMouth(edges[index].Outgoing(node),node.Point,edges[index].Trim(node)));
             arms.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
+            if(node.CircleRadius>0) Roundabout(node);
             float radius=node.Radius+4;
             foreach(var arm in arms) radius=Math.Max(radius,V.Distance(arm.End,node.Point));
             int rings=(int)Math.Ceiling((radius+2)/2);

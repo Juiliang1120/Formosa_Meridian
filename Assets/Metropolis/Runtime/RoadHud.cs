@@ -177,7 +177,8 @@ namespace Metropolis.Foundation
 
         void UpdateTools()
         {
-            bool building=roads.Active&&!roads.Demolish;
+            bool building=roads.Active&&!roads.Demolish&&!roads.Circles;
+            Active("roundabout",roads.Circles);
             Active("road",building); Active("demo",roads.Demolish);
             Active("network",roads.Overlay);
             tray.style.display=building?DisplayStyle.Flex:DisplayStyle.None;
@@ -249,7 +250,7 @@ namespace Metropolis.Foundation
         // ray height, snap radius and final screen-space check.
         public bool PointRoad(Vector2 uv,bool click)
         {
-            bool edit=roads.Upgrading || roads.Demolish;
+            bool edit=roads.Upgrading || roads.Demolish || roads.Circles;
             float lift=edit ? 0 : roads.Level+RoadGeometry.MarkerHeight;
             bool pickDeck=edit || (!roads.Drawing && roads.Snap && roads.Level==0);
 
@@ -301,6 +302,16 @@ namespace Metropolis.Foundation
 
         void DrawMeasurement(Vector2 at)
         {
+            if(roads.Circles)
+            {
+                labels["metres"].text="";
+                labels["reason"].text=roads.Junction==null ? L("Pick a junction","請選擇路口") :
+                    roads.CircleSize==0 ? L("Unsuitable junction","路口空間或路型不符") :
+                    roads.Junction.CircleRadius>0 ? L("Restore junction","還原路口") :
+                    L("Build roundabout","改建為圓環");
+                PositionMeasure(at,true);
+                return;
+            }
             if(roads.AtStart) { if(lastCost>=0) ResetQuote(); return; }
             if(roads.Upgrading || roads.Demolish)
             {
