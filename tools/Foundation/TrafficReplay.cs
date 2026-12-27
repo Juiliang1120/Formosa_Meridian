@@ -40,6 +40,7 @@ static class TrafficReplay
                 flow.Synchronize();
                 Console.Write($"{roundabouts} roundabout(s) · ");
             }
+            string label=map.ToString();
             long trips=0, queuedSteps=0;
             for(int tick=1;tick<=60000;tick++)
             {
@@ -54,22 +55,106 @@ static class TrafficReplay
                 if(tick==9900)
                     Console.WriteLine($"{map} 330 s: {flow.Count} vehicles, {flow.Completed} arrived, {flow.Queued} waiting, heavy mean queue {queuedSteps/3600d:F2}");
                 if(tick>24000 && flow.Count==0) break;
-                int n=0;
-                for(int id=0;id<TrafficSimulation.Capacity;id++)
-                {
-                    if(!flow.TryPose(id,1,out var pose)) continue;
-                    if(!float.IsFinite(pose.Position.LengthSquared()+pose.Forward.LengthSquared()))
-                        throw new InvalidOperationException($"{map} invalid pose at tick {tick}, slot {id}");
-                    for(int j=0;j<n;j++)
-                        if(Intersect(poses[j],pose))
-                            throw new InvalidOperationException($"{map} overlap at tick {tick}: {poses[j].Position}, {pose.Position}");
-                    poses[n++]=pose;
-                }
-                if(n!=flow.Count) throw new InvalidOperationException($"{map} inconsistent count at tick {tick}");
+                CheckBodies(flow,poses,label,tick);
             }
             if(trips==0 || flow.Count!=0 || flow.Completed!=trips)
                 throw new InvalidOperationException($"{map} incomplete trips: {flow.Completed}/{trips}");
             Console.WriteLine($"PASS {map} {trips} arrivals, no overlapping footprints");
+        }
+    }
+
+    static void CheckBodies(TrafficSimulation flow,VehiclePose[] poses,string map,int tick,RoadNode circle=null)
+    {
+        int n=0;
+        for(int id=0;id<TrafficSimulation.Capacity;id++)
+        {
+            if(!flow.TryPose(id,1,out var pose)) continue;
+            if(!float.IsFinite(pose.Position.LengthSquared()+pose.Forward.LengthSquared()))
+                throw new InvalidOperationException($"{map} invalid pose at tick {tick}, slot {id}");
+            if(circle!=null)
+            {
+                V delta=circle.Point-pose.Position;
+                float along=Math.Max(0,Math.Abs(V.Dot(delta,pose.Forward))-Length);
+                float across=Math.Max(0,Math.Abs(V.Dot(delta,Right(pose.Forward)))-Width);
+                float kerb=circle.InnerRadius-2.65f;
+                if(along*along+across*across<kerb*kerb)
+                    throw new InvalidOperationException($"{map} island collision at tick {tick}, slot {id}");
+            }
+            for(int j=0;j<n;j++)
+                if(Intersect(poses[j],pose))
+                    throw new InvalidOperationException($"{map} overlap at tick {tick}: {poses[j].Position}, {pose.Position}");
+            poses[n++]=pose;
+        }
+        if(n!=flow.Count) throw new InvalidOperationException($"{map} inconsistent count at tick {tick}");
+    }
+
+    public static void CheckManyArms()
+    {
+        var poses=new VehiclePose[TrafficSimulation.Capacity];
+        foreach(int count in new[]{5,6,8,10})
+        {
+            var net=new RoadNetwork((x,z)=>10);
+            var path=new RoadPath();
+            void Link(V start,V end)
+            {
+                path.Trace(start,null,end,RoadKind.Avenue,0);
+                var error=net.Build(path);
+                if(error!=RoadError.None) throw new InvalidOperationException($"{count} arms: {error}");
+            }
+            // Feed each arm from a perpendicular link at the map boundary.
+            for(int i=0;i<count;i++)
+            {
+                float angle=.145f+i*2*MathF.PI/count;
+                var d=new V(MathF.Cos(angle),MathF.Sin(angle));
+                d*=910/Math.Max(Math.Abs(d.X),Math.Abs(d.Y));
+                d=new V(MathF.Round(d.X),MathF.Round(d.Y));
+                Link(V.Zero,d);
+                Link(d,Math.Abs(d.X)>Math.Abs(d.Y) ? new V(Math.Sign(d.X)*RegionMap.Limit,d.Y)
+                    : new V(d.X,Math.Sign(d.Y)*RegionMap.Limit));
+            }
+            ReplayJunction(net,net.JunctionNear(V.Zero,1),$"{count} arms",count,count,poses);
+        }
+
+        // Reproduce the oblique fifth arm on the north bank with two angles.
+        foreach(int y in new[]{97,155})
+        {
+            var atlas=new CityAtlas(key=>File.ReadAllBytes(Path.Combine("Assets","Resources","Atlas",key+".bytes")));
+            var net=atlas.Open(CityMap.Touqian).Roads;
+            var path=new RoadPath();
+            V centre=TrafficExample.TouqianEast;
+            path.Trace(centre,null,new V(842,y),RoadKind.Avenue,0);
+            if(net.Build(path)!=RoadError.None || net.JunctionNear(centre,1)?.Degree!=5)
+                throw new InvalidOperationException($"Cannot add fifth arm at y={y}");
+            ReplayJunction(net,net.JunctionNear(centre,1),$"Touqian 5 arms y={y}",15,4,poses);
+        }
+    }
+
+    static void ReplayJunction(RoadNetwork net,RoadNode node,string name,int signals,int entries,VehiclePose[] poses)
+    {
+        var flow=new TrafficSimulation(net);
+        foreach(bool ring in new[]{false,true})
+        {
+            string label=$"{name} · {(ring ? "roundabout" : "signals")}";
+            if(ring && !net.ToggleRoundabout(node)) throw new InvalidOperationException(label);
+            flow.Synchronize();
+            if(flow.SignalCount!=(ring ? signals-node.Degree : signals) || flow.EntranceCount!=entries)
+                throw new InvalidOperationException($"Incorrect topology: {label}");
+            flow.SetDemand(TrafficDemand.Heavy);
+            long trips=0;
+            for(int tick=1;tick<=95000;tick++)
+            {
+                if(tick==13501)
+                {
+                    trips=flow.Count+flow.Completed;
+                    flow.SetDemand(TrafficDemand.Off);
+                }
+                flow.Step();
+                CheckBodies(flow,poses,label,tick,ring ? node : null);
+                if(tick>13500 && flow.Count==0) break;
+            }
+            if(trips==0 || flow.Count!=0 || flow.Completed!=trips)
+                throw new InvalidOperationException($"{label} incomplete trips: {flow.Completed}/{trips}");
+            Console.WriteLine($"PASS {label} {trips} arrivals, no overlapping footprints");
         }
     }
 }

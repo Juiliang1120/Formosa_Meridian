@@ -320,6 +320,21 @@ namespace Metropolis.Foundation.Tests
                     Assert.Greater(first.Position.X,RegionMap.Limit-20);
                     Assert.Less(first.Forward.X,0);
                 }
+                if(tick==284*30 || tick==291*30)
+                {
+                    var junction=roads.JunctionNear(TrafficExample.TouqianEast,1);
+                    bool visible=false;
+                    for(int i=0;i<flow.SignalCount;i++)
+                    {
+                        int arc=flow.SignalApproach(i);
+                        var edge=roads.Edges[arc/2];
+                        if((arc%2==0 ? edge.To : edge.From)!=junction) continue;
+                        var from=(arc%2==0 ? edge.From : edge.To).Point;
+                        if(tick==284*30 && (from.X<=junction.Point.X || from.Y<=junction.Point.Y)) continue;
+                        visible|=flow.SignalAt(i)==(tick==284*30 ? SignalAspect.Yellow : SignalAspect.Left);
+                    }
+                    Assert.IsTrue(visible,"Mac review must capture clearance and protected left turns");
+                }
                 if(tick%30!=0 || (east && west)) continue;
                 for(int slot=0;slot<TrafficSimulation.Capacity;slot++)
                 {
@@ -349,6 +364,31 @@ namespace Metropolis.Foundation.Tests
                 flow.Synchronize();
                 Assert.AreEqual(left,flow.EntranceCount);
             }
+        }
+
+        [Test]
+        public void TouqianEastAcceptsASecondEastboundArmAndRoundabout()
+        {
+            var city=new CityAtlas(name=>SurveyBytes(name)).Open(CityMap.Touqian);
+            var net=city.Roads;
+            var p=new RoadPath();
+            var centre=TrafficExample.TouqianEast;
+            p.Trace(centre,null,new V(842,97),RoadKind.Avenue,0);
+            Assert.AreEqual(RoadError.None,net.Build(p));
+            var node=net.JunctionNear(centre,1);
+            Assert.AreEqual(5,node.Degree);
+            var mesh=new RoadGeometry(city.Terrain);
+            mesh.Render(net,false);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b));
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0x389776));
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0xe7463d));
+            Assert.IsTrue(net.ToggleRoundabout(node));
+            Assert.AreEqual(2,node.CircleLanes);
+            mesh.Render(net,false);
+            Assert.IsFalse(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b));
+            Assert.IsTrue(net.ToggleRoundabout(net.RoundaboutAt(centre)));
+            city.Traffic.Synchronize();
+            Assert.AreEqual(15,city.Traffic.SignalCount);
         }
 
         [Test]

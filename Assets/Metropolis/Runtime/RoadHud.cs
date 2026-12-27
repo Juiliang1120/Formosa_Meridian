@@ -119,7 +119,7 @@ namespace Metropolis.Foundation
             }
             tools["road"].tooltip=L("Draw between dry banks to build a bridge · 3× on the span",
                 "從陸地拉到對岸即可架橋，橋段造價為一般道路的 3 倍");
-            tools["demo"].tooltip=L("Remove one segment · no refund","拆除單一路段，不退款");
+            tools["demo"].tooltip=L("Remove a roundabout or segment · no refund","拆除圓環或單一路段，不退款");
             tools["chain"].tooltip=L("Continue from the last endpoint · Esc to stop","從終點繼續鋪設，Esc 結束");
             tools["upgrade"].tooltip=L("Replace one segment · pay the difference · no refund","替換單一路段，補造價差額，降級不退款");
             root.Q("demand").tooltip=L("Residential, commercial, industrial, office · inactive","住宅、商業、工業、辦公區 · 尚未啟用");
@@ -315,12 +315,13 @@ namespace Metropolis.Foundation
 
         void DrawMeasurement(Vector2 at)
         {
-            if(roads.Circles)
+            if(roads.Circles || (roads.Demolish && roads.Junction!=null))
             {
+                lastCost=-1;
                 labels["metres"].text="";
                 labels["reason"].text=roads.Junction==null ? L("Pick a junction","請選擇路口") :
                     roads.CircleSize==0 ? L("Unsuitable junction","路口空間或路型不符") :
-                    roads.Junction.CircleRadius>0 ? L("Restore junction","還原路口") :
+                    roads.Junction.CircleRadius>0 ? L("Remove ring · keep roads","拆除圓環，保留道路") :
                     RoadNode.RingCount(roads.CircleSize)==2 ? L("Two-lane roundabout","改建為雙車道圓環") :
                     L("Single-lane roundabout","改建為單車道圓環");
                 PositionMeasure(at,true);
@@ -329,7 +330,7 @@ namespace Metropolis.Foundation
             if(roads.AtStart) { if(lastCost>=0) ResetQuote(); return; }
             if(roads.Upgrading || roads.Demolish)
             {
-                if(!roads.HasTarget) { if(lastCost>=0) ResetQuote(); return; }
+                if(!roads.HasTarget) { if(lastCost>=0) ResetQuote(); else measure.style.display=DisplayStyle.None; return; }
                 if(lastCost!=roads.Difference || lastLength!=roads.TargetLength || lastError!=roads.Error)
                 {
                     lastCost=roads.Difference; lastLength=roads.TargetLength; lastError=roads.Error;

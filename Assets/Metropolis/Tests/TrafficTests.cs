@@ -560,6 +560,42 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(0,Manual(net).SignalCount);
         }
 
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(8)]
+        [TestCase(10)]
+        public void RoundaboutSurvivesAddingMoreArmsAndRemovalPreservesRoads(int count)
+        {
+            var net=Flat();
+            for(int i=0;i<count;i++)
+            {
+                float a=2*System.MathF.PI*i/count;
+                var d=new V(System.MathF.Cos(a),System.MathF.Sin(a));
+                Add(net,V.Zero,180*d,RoadKind.Avenue);
+                if(i==4) Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+            }
+            var flow=Manual(net);
+            var centre=net.RoundaboutAt(V.Zero);
+            Assert.IsNotNull(centre);
+            Assert.AreEqual(count,centre.Degree);
+            Assert.AreEqual(2,centre.CircleLanes);
+            Assert.AreEqual(0,flow.SignalCount);
+            Assert.AreSame(centre,net.RoundaboutAt(centre.CircleRadius*V.UnitX));
+            Assert.IsNull(net.RoundaboutAt((centre.CircleRadius+4)*V.UnitX));
+            var funds=net.Funds;
+            Assert.IsTrue(net.ToggleRoundabout(centre));
+            flow.Synchronize();
+            Assert.IsNull(net.RoundaboutAt(V.Zero));
+            Assert.AreEqual(count,flow.SignalCount);
+            Assert.AreEqual(count,net.Edges.Count);
+            Assert.AreEqual(funds,net.Funds);
+            Assert.IsTrue(net.Undo());
+            Assert.AreEqual(1,net.RoundaboutCount);
+            Assert.IsTrue(net.Redo());
+            Assert.AreEqual(0,net.RoundaboutCount);
+            Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+        }
+
         [Test]
         public void FoliageBlendsThroughMonthBoundariesAndLeapDay()
         {
@@ -592,8 +628,13 @@ namespace Metropolis.Foundation.Tests
             mesh.RenderSignals(flow);
             Assert.IsFalse(mesh.Vertices.Exists(v=>V.Distance(v.Point,east.Point)<40));
             Assert.IsTrue(mesh.Vertices.Exists(v=>V.Distance(v.Point,west.Point)<40 && v.Emissive));
-            Run(flow,22*SimulationClock.Hz);
-            mesh.RenderSignals(flow);
+            Assert.IsTrue(flow.Dispatch(NodeAt(net,new V(270,Limit)),NodeAt(net,new V(Limit,-130))));
+            for(int i=0;i<150;i++)
+            {
+                Run(flow,30);
+                mesh.RenderSignals(flow);
+                if(mesh.Vertices.Exists(v=>V.Distance(v.Point,west.Point)<40 && v.Rgb==0xffc122)) break;
+            }
             Assert.IsTrue(mesh.Vertices.Exists(v=>V.Distance(v.Point,west.Point)<40 && v.Rgb==0xffc122));
             Assert.IsFalse(mesh.Vertices.Exists(v=>V.Distance(v.Point,east.Point)<40));
             Assert.IsTrue(net.Undo());
@@ -611,20 +652,45 @@ namespace Metropolis.Foundation.Tests
         }
 
         [Test]
-        public void EmptyIntersectionCyclesThroughYellowAndAllRed()
+        public void EmptyIntersectionRestsUntilSideDemandThenGapsOutEarly()
         {
             var flow=Manual(SignalCross(100));
             int version=flow.SignalRevision;
-            Run(flow,22*30-1);
+            Run(flow,60*30);
             Assert.AreEqual(version,flow.SignalRevision);
+            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
+            Assert.IsTrue(flow.Dispatch(3,4));
+            for(int i=0;i<4*30 && flow.SignalRevision==version;i++) flow.Step();
+            CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
+            Run(flow,3*30-1);
+            CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
+            flow.Step();
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            Run(flow,2*30-1);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            flow.Step();
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
+            Run(flow,20*30);
+            Assert.AreEqual(1,flow.Completed);
+        }
+
+        [Test]
+        public void LeftCallUsesProtectedArrowWithNoOpposingThroughGreen()
+        {
+            var flow=Manual(SignalCross(100));
+            Assert.IsTrue(flow.Dispatch(0,4));
+            Run(flow,6*30-1);
             CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
             flow.Step();
             CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
-            Run(flow,3*30);
-            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
-            Run(flow,2*30);
-            CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
-            Run(flow,27*30);
+            Run(flow,5*30);
+            CheckLights(flow,SignalAspect.Left,SignalAspect.Red);
+            var mesh=new RoadGeometry(new RegionMap());
+            mesh.RenderSignals(flow);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Emissive && v.Rgb==0x21ffa1 && v.Y>5.7f));
+            Assert.IsFalse(mesh.Vertices.Exists(v=>v.Emissive && v.Rgb==0x59ffbc));
+            Run(flow,25*30);
+            Assert.AreEqual(1,flow.Completed);
             CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
         }
 
@@ -632,17 +698,19 @@ namespace Metropolis.Foundation.Tests
         public void LateArrivalWaitsAtYellowUntilNextGreen()
         {
             var flow=Manual(SignalCross(100));
-            Run(flow,15*30);
+            Assert.IsTrue(flow.Dispatch(3,4));
+            Run(flow,6*30);
+            CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
             Assert.IsTrue(flow.Dispatch(0,2));
             Run(flow,10*30);
             Assert.AreEqual(1,flow.Queued);
-            Assert.IsTrue(flow.TryPose(0,1,out var stopped));
+            Assert.IsTrue(flow.TryPose(1,1,out var stopped));
             Assert.AreEqual(74-Limit,stopped.Position.X,.01f);
-            Run(flow,29*30-1);
-            Assert.IsTrue(flow.TryPose(0,1,out var waiting));
+            Run(flow,4*30);
+            Assert.IsTrue(flow.TryPose(1,1,out var waiting));
             Assert.AreEqual(stopped.Position,waiting.Position);
-            Run(flow,20*30);
-            Assert.AreEqual(1,flow.Completed);
+            Run(flow,25*30);
+            Assert.AreEqual(2,flow.Completed);
         }
 
         [Test]
@@ -720,7 +788,8 @@ namespace Metropolis.Foundation.Tests
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0x21ffa1));
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0xff3529));
             Assert.IsFalse(mesh.Indices.Exists(i=>i<0 || i>=count));
-            Run(flow,22*30);
+            Assert.IsTrue(flow.Dispatch(3,4));
+            Run(flow,6*30);
             mesh.RenderSignals(flow);
             Assert.AreEqual(count,mesh.Vertices.Count);
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0xffc122));
@@ -742,9 +811,11 @@ namespace Metropolis.Foundation.Tests
         public void ReversedTStemWaitsForBothThroughApproaches()
         {
             var net=Flat();
-            Add(net,new V(120,0),new V(-120,0));
-            Add(net,V.Zero,new V(0,-120));
+            var centre=new V(0,120-Limit);
+            Add(net,centre+120*V.UnitX,centre-120*V.UnitX);
+            Add(net,centre,new V(0,-Limit));
             var flow=Manual(net);
+            Assert.IsTrue(flow.Dispatch(3,0));
             Assert.AreEqual(3,flow.SignalCount);
             for(int phase=0;phase<2;phase++)
             {
@@ -753,9 +824,9 @@ namespace Metropolis.Foundation.Tests
                     int arc=flow.SignalApproach(i);
                     RoadEdge edge=net.Edges[arc/2];
                     V from=(arc%2==0 ? edge.From : edge.To).Point;
-                    Assert.AreEqual(phase==0 ? from.Y==0 : from.Y!=0,flow.SignalAt(i)==SignalAspect.Green);
+                    Assert.AreEqual(phase==0 ? from.Y==centre.Y : from.Y!=centre.Y,flow.SignalAt(i)==SignalAspect.Green);
                 }
-                Run(flow,27*30);
+                Run(flow,11*30);
             }
         }
 
@@ -1028,7 +1099,7 @@ namespace Metropolis.Foundation.Tests
             sim.SetDemand(TrafficDemand.Heavy);
             Run(sim,73*30);
             Assert.Greater(sim.Queued,0);
-            Run(sim,9*30);
+            Run(sim,60*30);
             int east=NodeAt(net,new V(440,-130));
             bool yellow=false;
             for(int i=0;i<sim.SignalCount;i++)
@@ -1040,7 +1111,7 @@ namespace Metropolis.Foundation.Tests
                     yellow=sim.SignalAt(i)==SignalAspect.Yellow;
             }
             Assert.IsTrue(yellow,"02c must show yellow on the east approach");
-            Run(sim,7*30);
+            Run(sim,6*30);
             foreach(float laneX in new[]{437.8f,433.7396f})
             {
                 bool head=false,follower=false;

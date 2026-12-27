@@ -52,6 +52,11 @@ namespace Metropolis.Foundation
             if(roads.Nodes[incoming.To].Degree<3) return Either;
             V a=incoming.Heading(incoming.Edge.Length);
             V b=routes.Lanes[itinerary[last+1]].Heading(0);
+            return TurnSide(a,b);
+        }
+
+        static int TurnSide(V a,V b)
+        {
             float cross=a.X*b.Y-a.Y*b.X;
             return cross>.35f ? Inner : cross<-.35f ? Outer : Either;
         }

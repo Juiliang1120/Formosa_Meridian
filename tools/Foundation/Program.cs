@@ -206,6 +206,7 @@ static class Program
         {
             TrafficReplay.Check(1);
             TrafficReplay.Check(2);
+            TrafficReplay.CheckManyArms();
         }
         var second = new RegionMap();
         int wet=0, dry=0;

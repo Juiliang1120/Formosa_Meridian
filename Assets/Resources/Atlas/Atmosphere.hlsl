@@ -51,11 +51,13 @@ float4 _AtlasSeason;
 float3 Grass(float3 rgb,float patchMoisture)
 {
     float luma=dot(rgb,float3(.25,.65,.10));
-    float wet=saturate(.42+patchMoisture*.46+(rgb.g-rgb.r)*1.6);
-    float3 spring=rgb*float3(.94,1.08,.92);
-    float3 summer=rgb*float3(.70,.96,.89);
-    float3 autumn=lerp(rgb,luma*float3(1.29,1.01,.54),.87-.55*wet);
-    float3 winter=lerp(rgb,luma*float3(1.12,1.04,.87),.91-.37*wet)*.87;
+    float wet=saturate(.34+patchMoisture*.78+(rgb.g-rgb.r)*.95);
+    float3 spring=lerp(rgb,luma*float3(1.04,1.22,.65),.65);
+    float3 summer=rgb*float3(.61,.98,.96);
+    // Counter the blue ambient light on dry seed heads after sunset.
+    float night=1.-_AtlasSun.w;
+    float3 autumn=lerp(rgb,luma*float3(1.43+.27*night,1.04,.49),.95-.58*wet);
+    float3 winter=lerp(rgb,luma*float3(1.23+.17*night,1.15,1.06),.96-.23*wet)*.93;
     return winter*_AtlasSeason.x+spring*_AtlasSeason.y+summer*_AtlasSeason.z+autumn*_AtlasSeason.w;
 }
 float3 Leaves(float3 rgb,float3 p,float2 radial,float evergreen)

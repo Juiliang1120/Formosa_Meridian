@@ -3,21 +3,29 @@ using V=System.Numerics.Vector2;
 
 namespace Metropolis.Foundation
 {
-    public enum SignalAspect { Red, Yellow, Green }
+    public enum SignalAspect { Red, Yellow, Green, Left }
 
     public sealed partial class TrafficSimulation
     {
         // Pair opposing approaches by their local headings. An unmatched arm
         // (including the stem of a T) gets a phase of its own.
-        const int GreenTicks=22*SimulationClock.Hz, YellowTicks=3*SimulationClock.Hz;
-        const int PhaseTicks=GreenTicks+YellowTicks+2*SimulationClock.Hz;
-        struct Gate { public int Phase, Phases, Elapsed, Active; }
+        const int Hz=SimulationClock.Hz;
+        const int YellowTicks=3*Hz, AllRedTicks=2*Hz, GapTicks=2*Hz;
+        struct Gate
+        {
+            // Even slots serve through/right. The next odd slot protects left turns.
+            public int First, Phase, Phases, Elapsed, Gap, Active;
+            public SignalAspect State;
+        }
         Gate[] gates;
         int[] signals,signalNodes,phase;
+        bool[] demand,canTurnLeft;
         public int SignalCount => signals.Length;
         public int SignalRevision { get; private set; }
         public int SignalApproach(int index) => signals[index];
         public SignalAspect SignalAt(int index) => Aspect(signals[index]);
+
+        internal bool LeftLens(int index) => canTurnLeft[signals[index]];
 
         internal TrafficRoutes.Lane SignalLane(int index,out float distance)
         {
@@ -30,9 +38,10 @@ namespace Metropolis.Foundation
         {
             ref readonly var gate=ref gates[routes.Lanes[arc].To];
             if(gate.Phases==0) return SignalAspect.Green;
-            if(phase[arc]!=gate.Phase) return SignalAspect.Red;
-            if(gate.Elapsed<GreenTicks) return SignalAspect.Green;
-            return gate.Elapsed<GreenTicks+YellowTicks ? SignalAspect.Yellow : SignalAspect.Red;
+            if(phase[arc]!=(gate.Phase & ~1)) return SignalAspect.Red;
+            if((gate.Phase&1)==0) return gate.State;
+            if(!canTurnLeft[arc]) return SignalAspect.Red;
+            return gate.State==SignalAspect.Green ? SignalAspect.Left : gate.State;
         }
 
         void BuildSignals()
@@ -45,30 +54,43 @@ namespace Metropolis.Foundation
                 if(node.HasSignals) { nodes++; arms+=node.Degree; }
             signalNodes=new int[nodes];
             signals=new int[arms];
+            demand=new bool[2*arms];
+            canTurnLeft=new bool[phase.Length];
             nodes=arms=0;
             for(int n=0;n<routes.NodeCount;n++)
             {
                 var node=roads.Nodes[n];
                 if(!node.HasSignals) continue;
                 signalNodes[nodes++]=n;
+                ref var gate=ref gates[n];
+                gate.State=SignalAspect.Green;
+                gate.First=2*arms;
                 int start=arms;
                 foreach(int edge in roads.Incident(node))
                     signals[arms++]=2*edge+(roads.Edges[edge].To==node ? 0 : 1);
                 for(int i=start;i<arms;i++)
                 {
                     int a=signals[i];
+                    V incoming=routes.Lanes[a].Heading(routes.Lanes[a].Edge.Length);
+                    for(int j=start;j<arms;j++)
+                    {
+                        if(i==j) continue;
+                        V outgoing=routes.Lanes[signals[j]^1].Heading(0);
+                        if(TurnSide(incoming,outgoing)==Inner) { canTurnLeft[a]=true; break; }
+                    }
                     if(phase[a]>=0) continue;
                     int partner=-1;
                     float best=-.8f;
-                    V heading=routes.Lanes[a].Heading(routes.Lanes[a].Edge.Length);
+
                     for(int j=i+1;j<arms;j++)
                     {
                         int b=signals[j];
                         if(phase[b]>=0) continue;
-                        float dot=V.Dot(heading,routes.Lanes[b].Heading(routes.Lanes[b].Edge.Length));
+                        float dot=V.Dot(incoming,routes.Lanes[b].Heading(routes.Lanes[b].Edge.Length));
                         if(dot<best) { best=dot; partner=b; }
                     }
-                    phase[a]=gates[n].Phases++;
+                    phase[a]=gate.Phases;
+                    gate.Phases+=2;
                     if(partner>=0) phase[partner]=phase[a];
                 }
             }
@@ -77,20 +99,68 @@ namespace Metropolis.Foundation
             SignalRevision++;
         }
 
+        // Give each movement a turn in cyclic order, skipping empty calls.
+        // A queued driver behind another movement cannot use an arrow yet.
+        static int NextCall(in Gate gate,bool[] calls)
+        {
+            for(int k=1;k<gate.Phases;k++)
+            {
+                int candidate=(gate.Phase+k)%gate.Phases;
+                if(calls[gate.First+candidate]) return candidate;
+            }
+            return gate.Phase;
+        }
+
         void AdvanceSignals()
         {
+            if(signalNodes.Length==0) return;
+            Array.Clear(demand,0,demand.Length);
+            for(int id=0;id<Capacity;id++)
+            {
+                ref readonly var c=ref cars[id];
+                if(c.Arc<0 || c.Next==c.End || c.Reserved || c.Stop-c.Distance>65 || Leader(id,c)>=0) continue;
+                int arc=c.Arc;
+                if(routes.Lanes[arc].Continuous) arc=itinerary[LastPiece(c.Next,c.End)];
+                if(phase[arc]<0) continue;
+                int first=gates[routes.Lanes[arc].To].First;
+                demand[first+phase[arc]+(c.Turn==Inner ? 1 : 0)]=true;
+            }
             foreach(int node in signalNodes)
             {
                 ref var g=ref gates[node];
-                if(g.Elapsed<PhaseTicks) g.Elapsed++;
-                if(g.Elapsed==GreenTicks || g.Elapsed==GreenTicks+YellowTicks) SignalRevision++;
-                // Hold all-red until the last committed car clears the exit.
-                if(g.Elapsed==PhaseTicks && g.Active==0)
+                g.Elapsed++;
+                if(g.State==SignalAspect.Green)
                 {
-                    g.Elapsed=0;
-                    g.Phase=(g.Phase+1)%g.Phases;
-                    SignalRevision++;
+                    bool left=(g.Phase&1)!=0;
+                    bool busy=demand[g.First+g.Phase];
+                    g.Gap=busy ? 0 : Math.Min(GapTicks,g.Gap+1);
+                    int max=(left ? 10 : 22)*Hz;
+                    if(g.Elapsed<(left ? 4 : 6)*Hz) continue;
+                    if(g.Elapsed<max && g.Gap<GapTicks) continue;
+                    // Rest on a through green if nobody else needs the junction.
+                    // An arrow always clears back to normal operation.
+                    if(!left && NextCall(g,demand)==g.Phase)
+                    {
+                        g.Elapsed=Math.Min(max,g.Elapsed);
+                        continue;
+                    }
+                    g.State=SignalAspect.Yellow;
                 }
+                else if(g.State==SignalAspect.Yellow)
+                {
+                    if(g.Elapsed<YellowTicks) continue;
+                    g.State=SignalAspect.Red;
+                }
+                else
+                {
+                    if(g.Elapsed<AllRedTicks || g.Active!=0) continue;
+                    int next=NextCall(g,demand);
+                    if(next==g.Phase && !demand[g.First+next]) next&=~1;
+                    g.Phase=next;
+                    g.State=SignalAspect.Green;
+                }
+                g.Elapsed=g.Gap=0;
+                SignalRevision++;
             }
         }
 
@@ -119,7 +189,7 @@ namespace Metropolis.Foundation
                         roads.Nodes[routes.Lanes[c.Arc].To]);
                     lengths[id]=paths[id].Measure(distances,id*CrossingPath.Samples);
                 }
-                if(Aspect(c.Arc)!=SignalAspect.Green) continue;
+                if(phase[c.Arc]>=0 && Aspect(c.Arc)!=(c.Turn==Inner ? SignalAspect.Left : SignalAspect.Green)) continue;
                 if(paths[id].Circulating && tick%RingStride!=0) continue;
                 int i=count++;
                 while(i>0 && cars[waiting[i-1]].Requested>c.Requested)

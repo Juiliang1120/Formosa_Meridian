@@ -22,6 +22,7 @@ namespace Metropolis.Foundation
                 V foot=origin+right*pole;
                 float ground=map.Surface(foot.X,foot.Y)+path.Level+.28f;
                 var aspect=flow.SignalAt(i);
+                bool arrow=aspect==SignalAspect.Left;
                 int color=aspect==SignalAspect.Green ? 0x21ffa1 : aspect==SignalAspect.Yellow ? 0xffc122 : 0xff3529;
 
                 // Galvanised tapered mast, anchor plate, collars and gusset.
@@ -53,10 +54,33 @@ namespace Metropolis.Foundation
                 Panel(1.35f,.51f,.24f,.27f,0xbac6bd);
                 Panel(1.31f,.47f,.27f,.31f,0x111b21);
                 Box(head,5.65f,.11f,2.36f,.055f,.26f,color,true);
+                // The main light stays red while the fourth lens releases
+                // left turns. Repeat the arrow on top for the planning camera.
+                if(flow.LeftLens(i))
+                {
+                    float x=head-1.92f;
+                    Box(x,5.08f,0,1.06f,1.08f,.59f,0x18262d);
+                    Disc(x,.32f,.45f,0x607077,false);
+                    Disc(x,.35f,.41f,0x0e181e,false);
+                    int light=arrow ? 0x21ffa1 : 0x304641;
+                    Box(x+.11f,5.08f,.377f,.46f,.145f,.035f,light,arrow);
+                    int tip=Vertices.Count;
+                    Point(x-.36f,5.08f,.40f,light,arrow);
+                    Point(x-.02f,5.36f,.40f,light,arrow);
+                    Point(x-.02f,4.80f,.40f,light,arrow);
+                    Triangle(tip,tip+1,tip+2);
+                    Box(x,5.64f,.08f,1.77f,.12f,1.16f,0x172229);
+                    Box(x+.25f,5.72f,.08f,.91f,.04f,.29f,light,arrow);
+                    tip=Vertices.Count;
+                    Point(x-.81f,5.75f,.08f,light,arrow);
+                    Point(x-.13f,5.75f,.57f,light,arrow);
+                    Point(x-.13f,5.75f,-.41f,light,arrow);
+                    Triangle(tip,tip+1,tip+2);
+                }
                 for(int lens=0;lens<3;lens++)
                 {
                     float x=head+(lens-1)*.85f;
-                    bool lit=(int)aspect==lens;
+                    bool lit=arrow ? lens==0 : (int)aspect==lens;
                     Box(x,5.08f,-.26f,.77f,.85f,.08f,0x212e36);
                     for(int j=-1;j<=1;j++)
                         Box(x,5.06f+.12f*j,-.31f,.46f,.035f,.035f,0x47565c);

@@ -46,6 +46,33 @@ namespace Metropolis.Foundation
             foreach(var arm in arms)
             {
                 V side=Normal(arm.Direction);
+                // Narrow angles can push the crosswalk many metres away from
+                // the ring. Continue the centre and lane markings to the flare.
+                float lead=V.Distance(arm.End,centre)-node.CircleRadius-6;
+                if(lead>6)
+                {
+                    V radial=V.Normalize(arm.End-centre);
+                    V offset=Normal(radial);
+                    foreach(int sign in Sides)
+                    {
+                        for(float d=2;d<lead;d+=1.5f)
+                        {
+                            float end=Math.Min(d+1.5f,lead);
+                            V a=arm.End-radial*d+offset*(sign*(.17f+.52f*d/lead));
+                            V b=arm.End-radial*end+offset*(sign*(.17f+.52f*end/lead));
+                            V n=offset*.1f;
+                            Quad(a-n,a+n,b+n,b-n,.13f,0xf5cd80);
+                        }
+                        if(RoadSpec.Get(arm.Kind).Lanes<4) continue;
+                        float lane=arm.Half*RoadSpec.Divider(arm.Kind);
+                        for(float d=3;d+1.5f<=lead;d+=3.5f)
+                        {
+                            V a=arm.End-radial*d+offset*(sign*lane);
+                            V b=a-radial*1.5f,n=offset*.1f;
+                            Quad(a-n,a+n,b+n,b-n,.13f,Stripe);
+                        }
+                    }
+                }
                 int count=(int)(arm.Half*RoadSpec.Curb/1.15f);
                 for(int i=0;i<count;i++)
                 {
@@ -55,9 +82,14 @@ namespace Metropolis.Foundation
                     Add(p+arm.Direction*.92f,.1f,Stripe);
                     Triangle(k,k+1,k+2);
                 }
-                // The arrow follows the same positive sweep as CircularMove.
-                for(int ring=0;ring<node.CircleLanes;ring++)
-                    Arrow(arm.Angle+.28f,node.CircleRadius-ring*RoadNode.RingSpacing);
+            }
+
+            // Keep arrows evenly spaced even when two approaches are close.
+            for(int ring=0;ring<node.CircleLanes;ring++)
+            {
+                float lane=node.CircleRadius-ring*RoadNode.RingSpacing;
+                int count=Math.Min(arms.Count,(int)(2*MathF.PI*lane/5));
+                for(int i=0;i<count;i++) Arrow(arms[0].Angle+.28f+2*MathF.PI*i/count,lane);
             }
 
             void Arrow(float angle,float lane)

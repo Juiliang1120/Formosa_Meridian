@@ -19,10 +19,12 @@ namespace Metropolis.Foundation
     {
         public readonly V End, Direction;
         public readonly int Index;
+        public readonly RoadKind Kind;
         public readonly float Angle, Half;
         public RoadMouth(RoadLeg leg,V centre,float setback,int index=0)
         {
             Index=index;
+            Kind=leg.Path.Kind;
             int steps=Math.Max(4,(int)Math.Ceiling(leg.Length/2));
             float sample=RoadLeg.Trim(setback,leg.Length)*steps/leg.Length;
             int row=(int)sample;

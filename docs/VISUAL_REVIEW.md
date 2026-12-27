@@ -153,3 +153,9 @@ Game 分頁的 Scale 2× 為編輯器預覽比例。尚未分別記錄介面 80%
 使用者截圖顯示曲線工具的 605 m 跨河林蔭大道近乎筆直，卻出現「彎道過急」。冬季預覽中草地仍偏綠。已檢視修正後的[雙車道圓環](screenshots/phase03-dual-ring.jpg)，可見內外兩道同時有車、逆時針箭頭、虛線與讓路標線。相同視角的[春](screenshots/phase03-grass-spring.jpg)、[夏](screenshots/phase03-grass-summer.jpg)、[秋](screenshots/phase03-grass-autumn.jpg)、[冬](screenshots/phase03-grass-winter.jpg)呈現嫩綠、深綠、黃褐及灰黃草色。這些是遊戲網格與著色器轉譯的離線預覽，未包含 Unity HUD。
 
 待 Mac 實測 Q、E 畫面方向，重新鋪設截圖中的跨河路，確認正式版與測試版分頁差異、繁中及英文排版、暫停時四季過渡、Metal 顯示與自動產生的 Share.zip。雲端只用替身測試舊圖工具的 sips 和 Finder 呼叫，已用 zip 和 unzip 核對封裝。
+
+## Phase 03 多岔路口與感應號誌
+
+使用者提供的頭前溪五岔路口在 04:53 顯示「路口空間或路型不符」，22:52 的秋季預覽中草地仍偏綠。以北岸東側路口接出斜向第五支路，比較[改建前](screenshots/phase03-five-signals.jpg)與[雙車道圓環](screenshots/phase03-five-circle.jpg)。改建後中央網狀線、五組號誌與燈桿移除，長入口保留車道引導，環道標有逆時針箭頭。[左轉專用燈](screenshots/phase03-left-lens.jpg)亮時直行紅燈仍亮，俯視也顯示箭頭。22:52 的[春季](screenshots/phase03-night-spring.jpg)與[秋季](screenshots/phase03-night-autumn.jpg)草地分別偏綠和黃褐。
+
+以上為專案網格及著色器轉譯的離線 OpenGL 預覽，未含 HUD。待 Mac 確認游標選取、移除圓環後道路及燈桿恢復、五岔路口車流、轉向箭頭、夜間季節切換和 Metal 呈現。

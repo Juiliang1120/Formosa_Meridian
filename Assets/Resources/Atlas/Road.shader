@@ -77,6 +77,7 @@ Shader "Metropolis/Road"
                 else if(kind==4) light=lerp(light,float3(1.,1.,1.),.10+.19*(1.-_AtlasSun.w));
                 // Soft sky fill keeps the street hierarchy readable in moonlight.
                 float night=1.-_AtlasSun.w;
+                if(kind==4) light+=float3(.27,.16,.06)*night;
                 if(kind==1 || kind==2) light+=float3(.145,.133,.099)*night;
                 return AerialPerspective(rgb*light,dist);
             }

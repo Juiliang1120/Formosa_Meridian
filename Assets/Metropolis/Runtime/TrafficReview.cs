@@ -46,10 +46,13 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"02b-fleet");
                 // Sample clearance and both queues before stopping demand at 330 s.
                 orbit.View=(centre+new Vector2(17,-12),65f,-53f,30f);
-                Run(9);
+                Run(1);
                 yield return Capture(folder,"02c-yellow");
-                orbit.View=(centre+new Vector2(18,31),65f,37f,81f);
+                orbit.View=(centre,92f,-12f,65f);
                 Run(7);
+                yield return Capture(folder,"02c-left");
+                orbit.View=(centre+new Vector2(18,31),65f,37f,81f);
+                Run(8);
                 yield return Capture(folder,"02d-dual-queues");
                 orbit.View=(centre,118f,0f,75f);
                 Run(31);
@@ -85,15 +88,40 @@ namespace Metropolis.Foundation
                 // Use the player tool so the road batch, shadows and traffic
                 // all rebuild together. Keep the west junction signalised.
                 ui.RoadCommand("road");
+                ui.RoadCommand("road2");
+                bool angle=roads.Angle;
+                if(angle) ui.RoadCommand("angle");
+                var point=new Vector3(centre.x,0,centre.y);
+                roads.Point(point,4,true);
+                roads.Point(new Vector3(842,0,97),4,true);
+                if(angle) ui.RoadCommand("angle");
+                flow.Synchronize();
+                if(city.Roads.JunctionNear(junction,1)?.Degree!=5 || flow.SignalCount!=15)
+                    throw new InvalidOperationException("Missing fifth approach");
+                orbit.View=(centre,135f,0f,68f);
+                Run(0);
+                yield return Capture(folder,"07b-five-way");
                 ui.RoadCommand("roundabout");
-                roads.Point(new Vector3(centre.x,0,centre.y),4,true);
+                roads.Point(point,4,true);
                 ui.RoadCommand("roundabout");
                 if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10 ||
                     city.Roads.JunctionNear(junction,1).CircleLanes!=2)
-                    throw new InvalidOperationException("Roundabout did not replace four signals");
+                    throw new InvalidOperationException("Roundabout did not replace five signals");
+                int edges=city.Roads.Edges.Count;
+                ui.RoadCommand("demo");
+                roads.Point(point,4,false);
+                if(roads.HasTarget || roads.Junction==null)
+                    throw new InvalidOperationException("Remove tool missed the island");
+                roads.Point(point,4,true);
+                ui.RoadCommand("demo");
+                if(city.Roads.RoundaboutCount!=0 || flow.SignalCount!=15 || city.Roads.Edges.Count!=edges)
+                    throw new InvalidOperationException("Removing island must keep all roads");
+                ui.RoadCommand("undo");
+                if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10 || city.Roads.Edges.Count!=edges)
+                    throw new InvalidOperationException("Undo did not restore the roundabout");
                 ui.RoadCommand("testTools");
                 ui.RoadCommand("flowHeavy");
-                orbit.View=(centre,88f,-16f,68f);
+                orbit.View=(centre,114f,-16f,68f);
                 int untilNoon=(720+1440-(int)((clock.Tick/SimulationClock.Hz+Daylight.StartMinute)%1440))%1440;
                 while(untilNoon>0)
                 {

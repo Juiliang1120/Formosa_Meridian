@@ -8,6 +8,7 @@ namespace Metropolis.Foundation
     {
         // Store positions, not transient graph node IDs. A splice that removes a
         // junction drops its island; undo restores the previous set.
+        const float MaxSpace=20, Shoulder=2.25f;
         V[] circles=Array.Empty<V>();
         public int RoundaboutCount => circles.Length;
 
@@ -30,7 +31,7 @@ namespace Metropolis.Foundation
         // circulating lanes. Measure the actual curb, including T backs.
         public float RoundaboutRadius(RoadNode node)
         {
-            if(node==null || node.Level!=0 || node.Degree<3 || node.Degree>4 ||
+            if(node==null || node.Level!=0 || node.Degree<3 ||
                 !incident.TryGetValue(node,out var links)) return 0;
             var mouths=new List<RoadMouth>(links.Count);
             V p=node.Point;
@@ -43,23 +44,40 @@ namespace Metropolis.Foundation
                 mouths.Add(m);
             }
             mouths.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
-            float space=14;
+            // Wider fans need room between neighbouring entry and exit paths.
+            float space=node.Degree>=5 ? MaxSpace : 14;
             for(int i=0;i<mouths.Count;i++)
             {
                 var a=mouths[i];
                 var b=mouths[(i+1)%mouths.Count];
-                if(V.Dot(a.Direction,b.Direction)>.35f) return 0;
+                // Junction.Fit already separates adjacent mouths. Measure the
+                // actual kerb between them, including narrow sectors at forks.
                 int steps=a.Steps(b,p);
                 space=Math.Min(space,V.Distance(p,a.End));
                 for(int k=0;k<=steps;k++)
                     space=Math.Min(space,V.Distance(p,a.Corner(b,p,RoadSpec.Curb,k/(float)steps)));
             }
-            return space>=5.8f ? space-2.25f : 0;
+            return space>=5.8f ? space-Shoulder : 0;
+        }
+
+        public RoadNode RoundaboutAt(V point)
+        {
+            // Give the island and both lanes priority over the underlying
+            // road centrelines. Beyond the rim a click still picks the arm.
+            foreach(var p in circles)
+            {
+                if(V.DistanceSquared(p,point)>MaxSpace*MaxSpace) continue;
+                var node=FindNode(p,0);
+                float radius=node.CircleRadius+Shoulder;
+                if(V.DistanceSquared(point,p)<=radius*radius) return node;
+            }
+            return null;
         }
 
         public bool ToggleRoundabout(RoadNode node)
         {
-            if(RoundaboutRadius(node)==0) return false;
+            if(node==null || !incident.ContainsKey(node)) return false;
+            if(node.CircleRadius==0 && RoundaboutRadius(node)==0) return false;
             var next=new List<V>(circles);
             if(!next.Remove(node.Point)) next.Add(node.Point);
             var edit=new Edit { Junction=node.Point, CirclesBefore=circles, CirclesAfter=next.ToArray() };

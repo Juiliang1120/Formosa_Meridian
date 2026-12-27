@@ -143,26 +143,28 @@ namespace Metropolis.Foundation
         {
             if(!Active) return;
             V raw=new V(hit.x,hit.z);
-            if(Circles)
+            var island=Demolish || Circles ? Network.RoundaboutAt(raw) : null;
+            if(Circles || island!=null)
             {
-                var node=Network.JunctionNear(raw,Math.Max(13,tolerance));
+                var node=island ?? Network.JunctionNear(raw,Math.Max(13,tolerance));
                 if(!click && Visible && node==Junction) return;
                 ghost.Clear();
                 Visible=true;
+                target=default;
                 Junction=node;
-                CircleSize=Network.RoundaboutRadius(node);
+                CircleSize=island!=null ? island.CircleRadius : Network.RoundaboutRadius(node);
                 if(node==null) return;
                 if(click && CircleSize>0 && Network.ToggleRoundabout(node)) { Changed(); return; }
                 ghost.Shape.Ring(node.Point,0,CircleSize>0 ? CircleSize : 4,
-                    CircleSize==0 ? 0xff7769 : node.CircleRadius>0 ? 0xffcd78 : 0x98ffce);
+                    Demolish || CircleSize==0 ? 0xff7769 : node.CircleRadius>0 ? 0xffcd78 : 0x98ffce);
                 ghost.Upload();
                 return;
             }
             if(Demolish || Upgrading)
             {
                 bool hitRoad=Network.PickEdge(raw,out var edge);
-                if(!click && Visible && edge.Path==target.Path && edge.Start==target.Start) return;
-                ghost.Clear(); target=edge; Visible=true; Error=RoadError.None;
+                if(!click && Visible && Junction==null && edge.Path==target.Path && edge.Start==target.Start) return;
+                ghost.Clear(); Junction=null; target=edge; Visible=true; Error=RoadError.None;
                 if(!hitRoad) return;
                 RoadPath preview=null;
                 Difference=0;
