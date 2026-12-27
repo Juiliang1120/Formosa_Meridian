@@ -34,6 +34,7 @@ namespace Metropolis.Foundation
             root.AddToClassList("roads");
             Resources.Load<VisualTreeAsset>("Atlas/RoadDock").CloneTree(root);
             root.styleSheets.Add(Resources.Load<StyleSheet>("Atlas/RoadTheme"));
+            ConfigureTestTools(root,TestTools);
             var inspector=root.Q("inspector");
             inspector.Add(root.Q("segmentDetails"));
             inspector.Q("focus").BringToFront();
@@ -89,6 +90,7 @@ namespace Metropolis.Foundation
             foreach(string id in new[]{"zones","build","power","water","trees"}) tools[id].SetEnabled(false);
             tools["bus"].SetEnabled(flow!=null);
             ToggleTraffic(flow!=null);
+            if(TestTools) { Show("testFlow",flow!=null); ToggleTests(false); }
             Show("mini",false);
             UpdateTools();
         }
@@ -125,6 +127,9 @@ namespace Metropolis.Foundation
             root.Q("balance").tooltip=L("Road budget","道路預算");
             labels["keys"].text+=L("\nRoads: click start, optional bend, then end. Esc steps back.",
                 "\n道路：點起點、曲線控制點（直線略過）、終點。Esc 退一步。");
+            Tool("roundabout","Roundabout","圓環");
+            tools["roundabout"].tooltip=L("Click a junction to convert or restore it","點選路口改建或還原圓環");
+            if(TestTools) LocalizeTests();
             if(flow!=null) LocalizeTraffic();
             DismissInfo();
             UpdateTools();
@@ -179,15 +184,16 @@ namespace Metropolis.Foundation
         {
             bool building=roads.Active&&!roads.Demolish&&!roads.Circles;
             Active("roundabout",roads.Circles);
-            Active("road",building); Active("demo",roads.Demolish);
+            Active("road",building || roads.Circles); Active("demo",roads.Demolish);
             Active("network",roads.Overlay);
-            tray.style.display=building?DisplayStyle.Flex:DisplayStyle.None;
-            for(int i=0;i<4;i++) Active(Types[i],(int)roads.Kind==i);
+            tray.style.display=(building || roads.Circles)?DisplayStyle.Flex:DisplayStyle.None;
+            for(int i=0;i<4;i++) Active(Types[i],building && (int)roads.Kind==i);
             bool edit=roads.Upgrading;
-            Active("straight",!edit&&!roads.Curve); Active("curve",!edit&&roads.Curve);
+            Active("straight",building&&!edit&&!roads.Curve); Active("curve",building&&!edit&&roads.Curve);
             Active("chain",!edit&&roads.Continuous); Active("upgrade",edit);
             tools["undo"].SetEnabled(roads.Network.CanUndo);
             tools["redo"].SetEnabled(roads.Network.CanRedo);
+            edit|=roads.Circles;
             tools["chain"].SetEnabled(!edit);
             tools["snap"].SetEnabled(!edit); tools["angle"].SetEnabled(!edit); tools["grid"].SetEnabled(!edit);
             Active("snap",roads.Snap); Active("angle",roads.Angle); Active("grid",roads.Grid);
@@ -212,7 +218,14 @@ namespace Metropolis.Foundation
             Show("stage",true);
             Show("distance",false);
             labels["cost"].text="$ "+(spec.PerMetre*1000).ToString("N0")+" / km";
-            if(roads.Upgrading)
+            if(roads.Circles)
+            {
+                Text("stage","Pick junction","選擇路口");
+                labels["cost"].text="";
+                labels["level"].text="";
+                Text("gradeTitle","At grade","地面");
+            }
+            else if(roads.Upgrading)
             {
                 Text("stage","Pick segment","選擇路段");
                 labels["cost"].text="";
@@ -308,7 +321,8 @@ namespace Metropolis.Foundation
                 labels["reason"].text=roads.Junction==null ? L("Pick a junction","請選擇路口") :
                     roads.CircleSize==0 ? L("Unsuitable junction","路口空間或路型不符") :
                     roads.Junction.CircleRadius>0 ? L("Restore junction","還原路口") :
-                    L("Build roundabout","改建為圓環");
+                    RoadNode.RingCount(roads.CircleSize)==2 ? L("Two-lane roundabout","改建為雙車道圓環") :
+                    L("Single-lane roundabout","改建為單車道圓環");
                 PositionMeasure(at,true);
                 return;
             }

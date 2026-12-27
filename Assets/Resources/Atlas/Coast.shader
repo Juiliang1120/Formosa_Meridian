@@ -69,6 +69,10 @@ Shader "Metropolis/Coast"
                     {
                         float3 blades = Detail(rotated*3.6+grain.yz);
                         float moisture = fieldNoise.r*.075+grain.g*.045;
+                        // Exclude water, sand, cliffs and bare rock.
+                        float cover=smoothstep(1.,2.8,h)*(1.-smoothstep(180.,355.,h));
+                        cover*=smoothstep(.90,.99,Upward(i.data.zw).y);
+                        rgb=lerp(rgb,Grass(rgb,fieldNoise.z),cover);
                         rgb += float3(.93,.84,.49)*moisture+.07*blades.b;
                         rgb *= 1.+.09*fieldNoise.z+.13*grain.r+.08*blades.r;
                         rgb*=Sunlight(Upward(i.data.zw),ShadeAt(p));

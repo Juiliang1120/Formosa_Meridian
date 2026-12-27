@@ -57,6 +57,32 @@ namespace Metropolis.Foundation
             Points.Clear(); Metres.Clear(); Spans.Clear();
             Min = Max = a; Kind = kind; Level = level;
             V c = handle ?? (a+b)*.5f;
+            // An on-chord handle only changes parameter speed. Snap a sub-half-metre
+            // deviation to a line, but never flatten a handle folded past an endpoint.
+            if(handle.HasValue)
+            {
+                V chord=b-a;
+                float len=chord.Length();
+                if(len>0)
+                {
+                    V unit=chord/len;
+                    float along=V.Dot(c-a,unit);
+                    float remaining=V.Dot(b-c,unit);
+                    float offset=Math.Abs(unit.X*(c.Y-a.Y)-unit.Y*(c.X-a.X));
+                    if(along>=0 && remaining>=0)
+                    {
+                        if(offset<=1) handle=null;
+                        else if(offset<=Math.Min(along,remaining)*.268f)
+                        {
+                            // Within 15 degrees, keep the bow but ease short handles
+                            // along the chord. Endpoint radius = 2|c-a|³/(len*offset).
+                            float reach=Math.Min(len*.5f,MathF.Pow(len*offset*Spec.Width*.33f,1f/3));
+                            if(along<reach) c+=unit*(reach-along);
+                            else if(remaining<reach) c-=unit*(reach-remaining);
+                        }
+                    }
+                }
+            }
             int steps = handle.HasValue ?
                 Math.Clamp((int)Math.Ceiling(Math.Max(V.Distance(a,c),V.Distance(c,b))),2,4096) :
                 Math.Clamp((int)Math.Ceiling(V.Distance(a,b)/2),1,2048);
@@ -122,6 +148,11 @@ namespace Metropolis.Foundation
         public readonly V Point;
         public readonly int Level;
         public float CircleRadius { get; internal set; }
+        // CircleRadius is the outer lane centre. Keep a usable island even on a T.
+        public const float RingSpacing=4;
+        public static int RingCount(float radius) => radius>=10 ? 2 : radius>0 ? 1 : 0;
+        public int CircleLanes => RingCount(CircleRadius);
+        public float InnerRadius => CircleLanes==2 ? CircleRadius-RingSpacing : CircleRadius;
         public bool HasSignals => Degree>=3 && CircleRadius==0;
         public int Degree { get; internal set; }
         public float Radius { get; internal set; }

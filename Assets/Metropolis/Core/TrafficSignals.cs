@@ -72,6 +72,7 @@ namespace Metropolis.Foundation
                     if(partner>=0) phase[partner]=phase[a];
                 }
             }
+            Array.Clear(plannedAt,0,plannedAt.Length);
             activeCount=0;
             SignalRevision++;
         }
@@ -98,7 +99,6 @@ namespace Metropolis.Foundation
         readonly int[] waiting=new int[Capacity], active=new int[Capacity];
         readonly CrossingPath[] paths=new CrossingPath[Capacity];
         readonly float[] distances=new float[Capacity*CrossingPath.Samples];
-        readonly V[] tracks=new V[Capacity*CrossingPath.Samples];
         readonly float[] lengths=new float[Capacity];
         int activeCount;
 
@@ -117,9 +117,10 @@ namespace Metropolis.Foundation
                     c.ExitLane=EntryLane(c.Next,c.End,prior);
                     paths[id]=new CrossingPath(routes.Lanes[c.Arc],c.Lane,routes.Lanes[itinerary[c.Next]],c.ExitLane,
                         roads.Nodes[routes.Lanes[c.Arc].To]);
-                    lengths[id]=paths[id].Measure(distances,tracks,id*CrossingPath.Samples);
+                    lengths[id]=paths[id].Measure(distances,id*CrossingPath.Samples);
                 }
                 if(Aspect(c.Arc)!=SignalAspect.Green) continue;
+                if(paths[id].Circulating && tick%RingStride!=0) continue;
                 int i=count++;
                 while(i>0 && cars[waiting[i-1]].Requested>c.Requested)
                 {
@@ -134,6 +135,7 @@ namespace Metropolis.Foundation
                 ref var c=ref cars[id];
                 int node=routes.Lanes[c.Arc].To;
                 if(!HasClearance(id,node)) continue;
+                if(paths[id].Circulating && plannedAt[id]!=tick) Forecast(id);
                 c.Reserved=true;
                 active[activeCount++]=id;
                 gates[node].Active++;
@@ -155,15 +157,25 @@ namespace Metropolis.Foundation
                     ref readonly var a=ref cars[other];
                     if(routes.Lanes[a.Arc].To!=node) continue;
                     bool sameExit=itinerary[a.Next]==exit && a.ExitLane==c.ExitLane;
-                    if(a.Arc==c.Arc && a.Lane==c.Lane)
+                    if(paths[id].Circulating)
+                    {
+                        // Keep FIFO at a shared exit and leave room for its queue.
+                        if(sameExit)
+                        {
+                            if(lengths[other]-a.Crossing+Spacing>lengths[id]) return false;
+                            ahead++;
+                        }
+                        if(plannedAt[id]!=tick) Forecast(id);
+                        if(RingConflict(id,other)) return false;
+                    }
+                    else if(a.Arc==c.Arc && a.Lane==c.Lane)
                     {
                         // A following vehicle may use the identical curve once
                         // its predecessor is at cruise speed and safely ahead.
                         if(!sameExit || a.Crossing<12) return false;
                         ahead++;
                     }
-                    else if(sameExit || (paths[id].Circulating ?
-                        RingConflict(id,other) : !paths[id].Disjoint(paths[other]))) return false;
+                    else if(sameExit || !paths[id].Disjoint(paths[other])) return false;
                 }
             }
             // Budget a downstream berth for every car still crossing, even
@@ -173,22 +185,58 @@ namespace Metropolis.Foundation
             return EntryGap(exit,c.ExitLane)>=(ahead+1)*Spacing;
         }
 
-        // Reserve the remainder of each circulating path. Bound every pair
-        // of sampled segments by half a vehicle diagonal plus a chord.
-        // An entering car yields until the conflicting sector clears.
+        // Vehicles that have committed never brake in the circle. Forecast
+        // the same fixed steps as Move, comparing simultaneous positions rather
+        // than locking every sector all the way to the exit. All reservations
+        // start on a common 100 ms grid. Scratch storage stays per slot.
+        const int RingStride=3, Horizon=200;
+        readonly long[] plannedAt=new long[Capacity];
+        readonly int[] samples=new int[Capacity];
+        readonly V[] predicted=new V[Capacity*Horizon];
+        readonly V[] headings=new V[Capacity*Horizon];
+
+        void Forecast(int id)
+        {
+            ref readonly var c=ref cars[id];
+            plannedAt[id]=tick;
+            float speed=c.Speed, approach=c.Distance, distance=0;
+            int offset=id*CrossingPath.Samples;
+            for(int i=0;i<Horizon;i++)
+            {
+                int k=id*Horizon+i;
+                predicted[k]=paths[id].Sample(Math.Min(distance,lengths[id]),distances,offset,out headings[k]);
+                if(distance>=lengths[id]) { samples[id]=i+1; return; }
+                for(int j=0;j<RingStride;j++)
+                {
+                    if(approach<c.Stop-.001f)
+                        Approach(ref approach,ref speed,c.Stop,routes.Lanes[c.Arc].Speed,6);
+                    else
+                    {
+                        speed=Math.Min(6,speed+3*Dt);
+                        distance+=speed*Dt;
+                    }
+                }
+            }
+            // A path beyond the prediction window gets exclusive use.
+            samples[id]=0;
+        }
+
         bool RingConflict(int id,int other)
         {
-            const int n=CrossingPath.Samples;
-            int first=other*n;
-            while(first<(other+1)*n && distances[first]<cars[other].Crossing) first++;
-            for(int i=id*n;i<(id+1)*n;i++)
+            if(samples[id]==0 || samples[other]==0) return true;
+            int elapsed=(int)((tick-plannedAt[other])/RingStride);
+            int count=Math.Min(samples[id],samples[other]-elapsed);
+            for(int i=0;i<count;i++)
             {
-                float len=distances[i]-(i==id*n ? 0 : distances[i-1]);
-                for(int j=first;j<(other+1)*n;j++)
-                {
-                    float gap=5+len+distances[j]-(j==other*n ? 0 : distances[j-1]);
-                    if(V.DistanceSquared(tracks[i],tracks[j])<gap*gap) return true;
-                }
+                int k=id*Horizon+i, m=other*Horizon+elapsed+i;
+                V d=predicted[k]-predicted[m];
+                // Two half diagonals plus relative motion to the nearest sample.
+                if(d.LengthSquared()>5.6f*5.6f) continue;
+                V a=headings[k], b=headings[m];
+                // Parallel lanes have room even when their bounding circles
+                // overlap. Include a margin for yaw and interpolation.
+                float width=1.09f*(1+Math.Abs(V.Dot(a,b)))+2.13f*Math.Abs(a.X*b.Y-a.Y*b.X)+.95f;
+                if(Math.Abs(d.X*a.Y-d.Y*a.X)<width && Math.Abs(d.X*b.Y-d.Y*b.X)<width) return true;
             }
             return false;
         }

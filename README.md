@@ -9,7 +9,7 @@
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，頭前溪版 160/160，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，雙車道圓環版 162/162，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 
@@ -17,9 +17,9 @@
 
 ![頭前溪雙橋離線預覽](docs/screenshots/phase03-touqian.jpg)
 
-**[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　「交通 → 圓環」點選十字路口，該路口即移除號誌並改採環內車優先。再點一次可還原。按底欄季節預覽四季樹色。[圓環預覽](docs/screenshots/phase03-roundabout.jpg) · [號誌近景](docs/screenshots/phase03-signal-detail.jpg)
+**[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　選「道路 → 圓環」點選北岸十字路口，會移除號誌、劃設內外兩道，並讓環內車先行。空間較小的路口會提示單車道。再點一次可還原。[雙車道預覽](docs/screenshots/phase03-dual-ring.jpg) · [號誌近景](docs/screenshots/phase03-signal-detail.jpg)
 
-**[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大頭前溪北岸東側十字路口。選「交通 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
+**[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大頭前溪北岸東側十字路口。選「測試功能 → 車流 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
 
 **[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[舊版車隊預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
 
@@ -30,8 +30,15 @@
 [Blender 車款預覽](docs/screenshots/phase03-blender.png) · [跨段停等預覽](docs/screenshots/phase03-queue-seam.png) · [可編輯原檔與匯出說明](ArtSource/README.md)。兩張預覽均為 Blender 離線渲染。
 
 1. 在 Unity 停止播放，選 **Metropolis → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
-2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。點底部「交通」可切換測試車流，查看入口、在途車輛、均速、排隊和抵達數。「停發」會讓車輛跑完現有行程。成功編輯道路後會重新開始測試車流。
-3. **Metropolis → Phase 03 → Build and Review Mac** 會建置並啟動獨立版，拍攝 18 張畫面，包含雙橋全景、東側入口、黃燈、雙列停等、路口放行、地圖切換、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。「交通」只顯示入口、在途車輛、均速、排隊和抵達數。按 Q 畫面逆時針轉，E 順時針轉。成功編輯道路後會重新開始測試車流。
+3. **Build Mac Traffic** 為一般版，四季隨日曆改變。**Build Mac Playtest** 產生 `Builds/macOS/MetropolisTrafficTest.app`。測試版及 Editor 才有「測試功能」分頁，可調車流及預覽四季草地與樹色。「停發」讓車輛跑完行程，「自動」恢復日曆季節。
+4. **Metropolis → Phase 03 → Build and Review Mac** 會建置並啟動測試版，拍攝 18 張畫面，包含雙橋全景、東側入口、黃燈、雙列停等、路口放行、地圖切換、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+
+### 分享 Mac 截圖
+
+- 新版自動截圖後，Finder 會開啟當次資料夾。原始 PNG 留在本機，`Share.zip` 只包含 JPEG 副本。
+- 已有舊截圖可在專案根目錄執行 `bash tools/PackReview.command`，選取單次測試的 PNG 資料夾。工具使用 macOS 內建 sips 和 zip，將副本長邊縮至 1920 像素、品質設為 80，在新的 Share 子目錄中產生並選取 `Share.zip`。也可在 Finder 選取原圖，右鍵「壓縮」以保留完整畫質。
+- 檢查壓縮檔內容後，手動將 ZIP 拖到 [storage.to](https://storage.to/)，完成後分享下載連結。工具不會上傳。請保留原圖以便複查標線或文字細節。
 
 ## Phase 02 · 頭前溪道路建造
 

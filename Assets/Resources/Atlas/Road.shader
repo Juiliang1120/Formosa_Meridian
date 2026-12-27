@@ -73,7 +73,7 @@ Shader "Metropolis/Road"
                     float2 coverage=joint*saturate(.025/span);
                     rgb*=.91+.085*stone.r+.045*Detail(p*.45).b-.16*max(coverage.x,coverage.y);
                 }
-                else if(kind==3) rgb*=.88+.19*Detail(p*3.).g;
+                else if(kind==3) rgb=Grass(rgb,Detail(p*.047).z)*(.88+.19*Detail(p*3.).g);
                 else if(kind==4) light=lerp(light,float3(1.,1.,1.),.10+.19*(1.-_AtlasSun.w));
                 // Soft sky fill keeps the street hierarchy readable in moonlight.
                 float night=1.-_AtlasSun.w;

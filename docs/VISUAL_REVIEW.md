@@ -147,3 +147,9 @@ Game 分頁的 Scale 2× 為編輯器預覽比例。尚未分別記錄介面 80%
 - 頭前溪由右下往左上穿過可建區。俯視可區分主河道、礫洲與分流，兩座橋的四個橋頭均在畫面內。北岸林蔭大道與南岸沿溪道路銜接兩橋。近景檢查車道線、岸邊與東側十字路口。
 - 兩圖使用頭前溪實際地形、道路、行道樹與第 9,900 步的車位，配合中距車模和離線 OpenGL 轉譯。開場視角採早晨光線，實際新局沒有預放車輛。這兩張圖不含 HUD。
 - 已核對繁中介面字集。Unity 與 Mac Player 仍須實測切圖選單、字型、Retina、橋梁陰影和動態車流。依[Phase 03 操作](phases/03.md)拍攝 18 張畫面。過去青嶼灣畫面保留作歷史比對。
+
+## Phase 03 頭前溪試玩回報
+
+使用者截圖顯示曲線工具的 605 m 跨河林蔭大道近乎筆直，卻出現「彎道過急」。冬季預覽中草地仍偏綠。已檢視修正後的[雙車道圓環](screenshots/phase03-dual-ring.jpg)，可見內外兩道同時有車、逆時針箭頭、虛線與讓路標線。相同視角的[春](screenshots/phase03-grass-spring.jpg)、[夏](screenshots/phase03-grass-summer.jpg)、[秋](screenshots/phase03-grass-autumn.jpg)、[冬](screenshots/phase03-grass-winter.jpg)呈現嫩綠、深綠、黃褐及灰黃草色。這些是遊戲網格與著色器轉譯的離線預覽，未包含 Unity HUD。
+
+待 Mac 實測 Q、E 畫面方向，重新鋪設截圖中的跨河路，確認正式版與測試版分頁差異、繁中及英文排版、暫停時四季過渡、Metal 顯示與自動產生的 Share.zip。雲端只用替身測試舊圖工具的 sips 和 Finder 呼叫，已用 zip 和 unzip 核對封裝。

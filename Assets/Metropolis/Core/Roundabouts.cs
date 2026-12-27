@@ -26,8 +26,8 @@ namespace Metropolis.Foundation
             return best;
         }
 
-        // Only convert junctions where the existing pavement can contain a
-        // single circulating lane. Measure the actual curb, including T backs.
+        // Only convert junctions where the existing pavement can contain the
+        // circulating lanes. Measure the actual curb, including T backs.
         public float RoundaboutRadius(RoadNode node)
         {
             if(node==null || node.Level!=0 || node.Degree<3 || node.Degree>4 ||
@@ -94,10 +94,10 @@ namespace Metropolis.Foundation
         readonly V centre,entry,exit,inHandle,outHandle;
         readonly float radius,start,sweep,reach;
 
-        public CircularMove(RoadNode node,V p,V forward,V q,V leaving)
+        public CircularMove(RoadNode node,bool inner,V p,V forward,V q,V leaving)
         {
             centre=node.Point;
-            radius=node.CircleRadius;
+            radius=inner ? node.InnerRadius : node.CircleRadius;
             float a=MathF.Atan2(p.Y-centre.Y,p.X-centre.X);
             float angle=MathF.Atan2(q.Y-centre.Y,q.X-centre.X)-a;
             if(angle<=0) angle+=2*MathF.PI;

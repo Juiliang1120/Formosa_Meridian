@@ -18,6 +18,18 @@ namespace Metropolis.Foundation.Tests
                 camera.enabled=false;
                 camera.targetTexture=target;
                 var orbit=new SurveyCamera(camera,new RegionMap());
+                var initial=orbit.View;
+                foreach(bool q in new[]{true,false})
+                {
+                    orbit.View=(new Vector2(0,0),300,0,60);
+                    var east=new Vector3(50,0,0);
+                    float before=camera.WorldToScreenPoint(east).y;
+                    orbit.RotateKeys(q,!q,.1f);
+                    orbit.Move(1,true);
+                    float change=camera.WorldToScreenPoint(east).y-before;
+                    Assert.Greater(q?change:-change,0,"Q should raise the east side and E lower it");
+                }
+                orbit.View=initial;
                 orbit.Focus(755,-455);
                 foreach(float drag in new[]{0f,120f})
                 {
@@ -186,8 +198,17 @@ namespace Metropolis.Foundation.Tests
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Metropolis/Scenes/Traffic.unity"));
             var dock=Resources.Load<VisualTreeAsset>("Atlas/RoadDock").CloneTree();
-            foreach(var id in new[]{"bus","flowOff","flowLight","flowNormal","flowHeavy","roundabout","seasonPreview"})
-                Assert.IsNotNull(dock.Q<Button>(id),id);
+            Assert.IsNotNull(dock.Q<Button>("bus"));
+            AtlasHud.ConfigureTestTools(dock,true);
+            Assert.IsNotNull(dock.Q<Button>("testTools"));
+            foreach(var id in new[]{"flowOff","flowLight","flowNormal","flowHeavy","seasonPreview","season0","season1","season2","season3"})
+                Assert.IsNotNull(dock.Q("testTray").Q<Button>(id),id);
+            AtlasHud.ConfigureTestTools(dock,false);
+            foreach(var id in new[]{"testTools","testTray","flowHeavy","seasonPreview","season3"})
+                Assert.IsNull(dock.Q(id),id);
+            Assert.IsNotNull(dock.Q("roadTray").Q<Button>("roundabout"));
+            Assert.IsNull(dock.Q("trafficTray").Q<Button>("roundabout"));
+            Assert.IsNotNull(dock.Q<Label>("seasonName"));
             foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})
                 Assert.IsNotNull(dock.Q<Label>(id),id);
             var font=Resources.Load<Font>("Fonts/NotoSansTC");

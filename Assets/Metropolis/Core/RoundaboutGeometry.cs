@@ -9,7 +9,7 @@ namespace Metropolis.Foundation
         void Roundabout(RoadNode node)
         {
             V centre=node.Point;
-            float lane=node.CircleRadius, rim=lane-2.65f;
+            float rim=node.InnerRadius-2.65f;
             float bed=rim*.77f;
             const int sides=72;
             for(int i=0;i<sides;i++)
@@ -21,6 +21,11 @@ namespace Metropolis.Foundation
                     Add(centre+u*inner,lo,color); Add(centre+u*outer,hi,color);
                     Add(centre+v*outer,hi,color); Add(centre+v*inner,lo,color);
                     Triangle(first,first+1,first+2); Triangle(first,first+2,first+3);
+                }
+                if(node.CircleLanes==2 && i%6<3)
+                {
+                    float divider=node.InnerRadius+RoadNode.RingSpacing*.5f;
+                    Band(divider-.1f,divider+.1f,.1f,.1f,Stripe);
                 }
                 Band(rim+.12f,rim+.28f,.095f,.095f,Stripe);
                 Band(rim-.06f,rim,.24f,.025f,0x807968);
@@ -51,7 +56,13 @@ namespace Metropolis.Foundation
                     Triangle(k,k+1,k+2);
                 }
                 // The arrow follows the same positive sweep as CircularMove.
-                float angle=arm.Angle+.28f, size=Math.Min(1,lane*.12f);
+                for(int ring=0;ring<node.CircleLanes;ring++)
+                    Arrow(arm.Angle+.28f,node.CircleRadius-ring*RoadNode.RingSpacing);
+            }
+
+            void Arrow(float angle,float lane)
+            {
+                float size=Math.Min(1,lane*.12f);
                 V u=Unit(angle);
                 for(int j=1;j<=6;j++)
                 {

@@ -255,6 +255,12 @@ namespace Metropolis.Foundation
 #endif
         }
 
+        internal void RotateKeys(bool q,bool e,float dt)
+        {
+            // Positive camera yaw moves the east side of the map up on screen.
+            targetYaw += ((q?1:0)-(e?1:0))*82*Sensitivity*dt;
+        }
+
         public void KeyboardInput(float dt, System.Action<string> send, bool modal)
         {
             if (Read(Key.Escape,true)) { send("escape"); return; }
@@ -264,7 +270,7 @@ namespace Metropolis.Foundation
             float z = (Read(Key.W)?1:0)-(Read(Key.S)?1:0);
             float step = dt*range*.72f*Sensitivity;
             if (x!=0 || z!=0) Pan(step*x,step*z);
-            targetYaw += ((Read(Key.E)?1:0)-(Read(Key.Q)?1:0))*82*Sensitivity*dt;
+            RotateKeys(Read(Key.Q),Read(Key.E),dt);
             if (Read(Key.R,true)) Reset();
             if (Read(Key.F,true)) send("focus");
             if (Read(Key.Space,true)) send("pause");

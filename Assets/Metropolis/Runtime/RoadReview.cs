@@ -126,6 +126,7 @@ namespace Metropolis.Foundation
                 if(Exists(90)) throw new InvalidOperationException("Redo removal");
                 ui.RoadCommand("undo");
                 ui.RoadCommand("demo");
+                PackReview(folder);
                 Debug.Log("Road review captured: "+folder);
                 Application.OpenURL(new Uri(folder+Path.DirectorySeparatorChar).AbsoluteUri);
             }
@@ -136,6 +137,17 @@ namespace Metropolis.Foundation
             }
         }
 
+        // Local copies only. Never send captures to a file host from the Player.
+        static void PackReview(string folder)
+        {
+            try
+            {
+                System.IO.Compression.ZipFile.CreateFromDirectory(Path.Combine(folder,"JPEG"),
+                    Path.Combine(folder,"Share.zip"),System.IO.Compression.CompressionLevel.NoCompression,false);
+            }
+            catch(Exception error) { Debug.LogException(error); }
+        }
+
         static IEnumerator Capture(string folder,string name)
         {
             // Let layout and the new mesh reach the display before reading the composited frame.
@@ -143,7 +155,13 @@ namespace Metropolis.Foundation
             yield return new WaitForEndOfFrame();
             var image=ScreenCapture.CaptureScreenshotAsTexture();
             if (!image) throw new InvalidOperationException("Screen capture failed: "+name);
-            try { File.WriteAllBytes(Path.Combine(folder,name+".png"),image.EncodeToPNG()); }
+            try
+            {
+                File.WriteAllBytes(Path.Combine(folder,name+".png"),image.EncodeToPNG());
+                string copies=Path.Combine(folder,"JPEG");
+                Directory.CreateDirectory(copies);
+                File.WriteAllBytes(Path.Combine(copies,name+".jpg"),image.EncodeToJPG(80));
+            }
             finally { Destroy(image); }
         }
     }

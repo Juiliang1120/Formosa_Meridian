@@ -84,11 +84,14 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"07-resumed");
                 // Use the player tool so the road batch, shadows and traffic
                 // all rebuild together. Keep the west junction signalised.
+                ui.RoadCommand("road");
                 ui.RoadCommand("roundabout");
                 roads.Point(new Vector3(centre.x,0,centre.y),4,true);
                 ui.RoadCommand("roundabout");
-                if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10)
+                if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10 ||
+                    city.Roads.JunctionNear(junction,1).CircleLanes!=2)
                     throw new InvalidOperationException("Roundabout did not replace four signals");
+                ui.RoadCommand("testTools");
                 ui.RoadCommand("flowHeavy");
                 orbit.View=(centre,88f,-16f,68f);
                 int untilNoon=(720+1440-(int)((clock.Tick/SimulationClock.Hz+Daylight.StartMinute)%1440))%1440;
@@ -105,11 +108,12 @@ namespace Metropolis.Foundation
                 var names=new[]{"winter","spring","summer","autumn"};
                 foreach(int season in new[]{1,2,3,0})
                 {
-                    ui.SetSeasonPreview(season);
+                    ui.RoadCommand("season"+season);
                     ui.Refresh(clock,string.Empty);
                     yield return Capture(folder,"09-"+names[season]);
                 }
-                ui.SetSeasonPreview(-1);
+                ui.RoadCommand("seasonPreview");
+                PackReview(folder);
                 ui.Refresh(clock,string.Empty);
                 Debug.Log("Traffic review captured: "+folder);
                 Application.OpenURL(new Uri(folder+Path.DirectorySeparatorChar).AbsoluteUri);

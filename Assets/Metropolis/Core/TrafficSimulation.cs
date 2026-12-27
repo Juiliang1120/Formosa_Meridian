@@ -158,6 +158,14 @@ namespace Metropolis.Foundation
             MeanKph=Count==0 ? 0 : sum*3.6f/Count;
         }
 
+        static void Approach(ref float distance,ref float speed,float limit,float maxSpeed,float exitSpeed)
+        {
+            float remaining=Math.Max(0,limit-distance);
+            float safe=MathF.Sqrt(exitSpeed*exitSpeed+2*4*remaining);
+            speed=Math.Min(Math.Min(safe,maxSpeed),speed+3*Dt);
+            distance+=Math.Min(remaining,speed*Dt);
+        }
+
         void Move(int id,ref Car c)
         {
             ref readonly var lane=ref routes.Lanes[c.Arc];
@@ -182,11 +190,8 @@ namespace Metropolis.Foundation
             }
             int leader=Leader(id,c);
             float limit=leader<0 ? c.Stop : Math.Min(c.Stop,cars[leader].Distance-Spacing);
-            float remaining=Math.Max(0,limit-c.Distance);
             float exitSpeed=c.Reserved ? Math.Min(paths[id].Circulating ? 6 : 8,routes.Lanes[itinerary[c.Next]].Speed) : 0;
-            float safe=MathF.Sqrt(exitSpeed*exitSpeed+2*4*remaining);
-            c.Speed=Math.Min(Math.Min(safe,lane.Speed),c.Speed+3*Dt);
-            c.Distance+=Math.Min(remaining,c.Speed*Dt);
+            Approach(ref c.Distance,ref c.Speed,limit,lane.Speed,exitSpeed);
             FinishChange(id,ref c);
             if(lane.Continuous && c.Next<c.End && c.Distance>=routes.Runs[c.Arc].Start+lane.Exit)
                 c.Arc=itinerary[c.Next++];

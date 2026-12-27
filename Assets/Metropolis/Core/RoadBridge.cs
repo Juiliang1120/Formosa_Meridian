@@ -45,15 +45,32 @@ namespace Metropolis.Foundation
             peaks.Clear();
             float half=path.Spec.Width*.5f;
             var pts=path.Points;
+            // Compare headings across metre-scale chords. Adjacent samples can be
+            // millimetres apart near a handle or a segment cut, amplifying float noise.
+            int anchor=0;
             V last=V.Zero;
+            float lastLength=0;
             float previous=0;
             bool steep=false;
             for(int i=0;i<pts.Count;i++)
             {
                 V p=pts[i], step=i==0?pts[1]-p:p-pts[i-1];
                 V dir=V.Normalize(step);
-                if(i>1 && (dir-last).Length()*half>step.Length()*.85f) return RoadError.Bend;
-                last=dir;
+                // A short reversal must not disappear into a longer chord.
+                if(i>1 && V.Dot(step,pts[i-1]-pts[i-2])<0) return RoadError.Bend;
+                if(i>0 && (i==pts.Count-1 ||
+                    (path.Metres[i]-path.Metres[anchor]>=1 && path.Length-path.Metres[i]>=1)))
+                {
+                    V chord=p-pts[anchor];
+                    float length=chord.Length();
+                    if(length<.001f) return RoadError.Bend;
+                    V heading=chord/length;
+                    if(lastLength>0 && (heading-last).Length()*half>.85f*(length+lastLength)*.5f)
+                        return RoadError.Bend;
+                    last=heading;
+                    lastLength=length;
+                    anchor=i;
+                }
                 V right=new V(dir.Y,-dir.X);
                 float peak=float.MinValue;
                 bool wet=false;

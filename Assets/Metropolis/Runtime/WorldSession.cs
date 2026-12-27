@@ -49,9 +49,9 @@ namespace Metropolis.Foundation
 #endif
                 if(traffic) maps=new MapMenu();
                 Mount(maps?.Atlas.Open(taipei ? CityMap.Keelung : CityMap.Touqian));
-                if(traffic && Array.IndexOf(Environment.GetCommandLineArgs(),"-trafficReview")>=0)
+                if(AtlasHud.TestTools && traffic && Array.IndexOf(Environment.GetCommandLineArgs(),"-trafficReview")>=0)
                     StartCoroutine(ReviewTraffic());
-                else if (!traffic && construction && Array.IndexOf(Environment.GetCommandLineArgs(),"-roadsReview")>=0)
+                else if (AtlasHud.TestTools && !traffic && construction && Array.IndexOf(Environment.GetCommandLineArgs(),"-roadsReview")>=0)
                     StartCoroutine(ReviewRoads());
             }
             catch
@@ -69,6 +69,7 @@ namespace Metropolis.Foundation
             frames=0;
             stepCost=0;
             history.Clear();
+            seasonMix=default;
             region=city?.Terrain ?? new CityAtlas(MapMenu.Load).Terrain(CityMap.Touqian);
             clock=city?.Clock ?? new SimulationClock();
             flow=city?.Traffic;
@@ -210,6 +211,7 @@ namespace Metropolis.Foundation
 
         // RenderMesh submissions expire each frame, even while review captures freeze simulation.
         static readonly int Season=Shader.PropertyToID("_AtlasSeason");
+        System.Numerics.Vector4 seasonMix;
         void LateUpdate()
         {
             // Also runs after the automated review advances the clock.
@@ -217,7 +219,10 @@ namespace Metropolis.Foundation
             var light=new Daylight(seconds);
             orbit.SetSky(light);
             var weights=FoliageCalendar.Weights(seconds,ui.PreviewSeason);
-            Shader.SetGlobalVector(Season,new Vector4(weights.X,weights.Y,weights.Z,weights.W));
+            // Keep review shots deterministic. Manual previews also work while paused.
+            if(reviewing || orbit.ReducedMotion || seasonMix==default) seasonMix=weights;
+            else seasonMix=System.Numerics.Vector4.Lerp(seasonMix,weights,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
+            Shader.SetGlobalVector(Season,new Vector4(seasonMix.X,seasonMix.Y,seasonMix.Z,seasonMix.W));
             land.Animate(seconds,light);
             vehicles?.Submit();
         }

@@ -17,7 +17,11 @@ namespace Metropolis.Foundation
             p=from.Sample(from.Exit,source,0,out V f);
             q=to.Sample(to.Entry,target,0,out V g);
             Circulating=node.CircleRadius>0;
-            circle=Circulating ? new CircularMove(node,p,f,q,g) : default;
+            // Left turns take the inner ring, right turns the outer. A through
+            // driver keeps the approach lane; single-lane approaches use the outside.
+            float turn=f.X*g.Y-f.Y*g.X;
+            bool inner=turn>.35f || (turn>=-.35f && from.LaneCount==2 && source==0);
+            circle=Circulating ? new CircularMove(node,inner,p,f,q,g) : default;
             float reach=.45f*V.Distance(p,q);
             a=p+f*Math.Min(reach,(from.Edge.Length-from.Exit)*.65f);
             b=q-g*Math.Min(reach,to.Entry*.65f);
@@ -37,14 +41,13 @@ namespace Metropolis.Foundation
             return V.Lerp(left,right,t);
         }
 
-        public float Measure(float[] table,V[] track,int start)
+        public float Measure(float[] table,int start)
         {
             V prev=p;
             float length=0;
             for(int i=1;i<=Steps;i++)
             {
                 V next=At((float)i/Steps,out _);
-                if(Circulating) track[start+i-1]=next;
                 length+=V.Distance(prev,next);
                 table[start+i-1]=length;
                 prev=next;

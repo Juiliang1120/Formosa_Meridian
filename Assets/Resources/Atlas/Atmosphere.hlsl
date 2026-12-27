@@ -45,6 +45,19 @@ float3 Upward(float2 xz)
 }
 
 float4 _AtlasSeason;
+
+// Keep the local soil and moisture variation through the calendar. Dry patches
+// turn straw-coloured first. Sheltered grass stays greener in a mild winter.
+float3 Grass(float3 rgb,float patchMoisture)
+{
+    float luma=dot(rgb,float3(.25,.65,.10));
+    float wet=saturate(.42+patchMoisture*.46+(rgb.g-rgb.r)*1.6);
+    float3 spring=rgb*float3(.94,1.08,.92);
+    float3 summer=rgb*float3(.70,.96,.89);
+    float3 autumn=lerp(rgb,luma*float3(1.29,1.01,.54),.87-.55*wet);
+    float3 winter=lerp(rgb,luma*float3(1.12,1.04,.87),.91-.37*wet)*.87;
+    return winter*_AtlasSeason.x+spring*_AtlasSeason.y+summer*_AtlasSeason.z+autumn*_AtlasSeason.w;
+}
 float3 Leaves(float3 rgb,float3 p,float2 radial,float evergreen)
 {
     // Blend three projections to keep leaf clusters round on steep faces.

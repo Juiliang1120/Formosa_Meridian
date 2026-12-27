@@ -295,7 +295,7 @@ namespace Metropolis.Foundation
             float fit = Mathf.Min(width/960f,height/620f);
             panel.scale = Mathf.Min(fit, Mathf.Max(.8f,height/(roads==null?860f:1080f))*scale/100f);
             if(roads==null) Show("hint",!Hidden && width/panel.scale >= 1152);
-            else { root.EnableInClassList("compact",width/panel.scale<1400); DismissInfo(); }
+            else { root.EnableInClassList("compact",width/panel.scale<1650); DismissInfo(); }
         }
 
         void Preferences()
@@ -390,6 +390,7 @@ namespace Metropolis.Foundation
         public int PreviewSeason { get; private set; }=-1;
         public void SetSeasonPreview(int index)
         {
+            if(!TestTools) return;
             PreviewSeason=index;
             displayedMinute=-1;
         }
@@ -397,14 +398,10 @@ namespace Metropolis.Foundation
         public bool RoadCommand(string id)
         {
             if(roads==null || IsModal || Hidden) return false;
-            if(id=="seasonPreview")
-            {
-                SetSeasonPreview(PreviewSeason==3 ? -1 : PreviewSeason+1);
-                return true;
-            }
-            if(flow!=null && TrafficCommand(id)) return true;
+            if(TrafficCommand(id)) return true;
             if(!roads.Command(id)) return false;
-            if(roads.Active && !roads.Circles && trafficOpen) ToggleTraffic(false);
+            if(roads.Active && trafficOpen) ToggleTraffic(false);
+            if(roads.Active && testOpen) ToggleTests(false);
             flow?.Synchronize();
             DismissInfo(); UpdateTools();
             if(selected.HasValue && (id=="undo" || id=="redo")) Selection(selected);
@@ -414,7 +411,7 @@ namespace Metropolis.Foundation
         public void Refresh(SimulationClock clock, string metrics)
         {
             if (Hidden) return;
-            if(trafficOpen) RefreshTraffic();
+            if(trafficOpen || (testOpen && flow!=null)) RefreshTraffic();
             long minute = clock.Tick / SimulationClock.Hz + Daylight.StartMinute;
             if (displayedMinute != minute)
             {
@@ -427,11 +424,12 @@ namespace Metropolis.Foundation
                     labels["date"].text=chinese?$"{date.Year} 年 {date.Month} 月":date.ToString("MMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
                     bool preview=PreviewSeason>=0;
                     int season=preview ? PreviewSeason : (date.Month%12)/3;
-                    var button=tools["seasonPreview"];
-                    button.text=L(Seasons[season],SeasonsTC[season])+(preview ? " *" : "");
-                    button.tooltip=L("Preview foliage · Winter / Spring / Summer / Autumn / Auto",
-                        "預覽樹色 · 冬季／春季／夏季／秋季／自動");
-                    Active("seasonPreview",preview);
+                    labels["seasonName"].text=L(Seasons[season],SeasonsTC[season])+(preview ? " *" : "");
+                    if(TestTools)
+                    {
+                        Active("seasonPreview",!preview);
+                        for(int i=0;i<4;i++) Active(SeasonControls[i],PreviewSeason==i);
+                    }
                 }
                 labels["time"].text = $"{minute/60%24:00}:{minute%60:00}";
             }

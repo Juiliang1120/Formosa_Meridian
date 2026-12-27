@@ -114,10 +114,10 @@ namespace Metropolis.Foundation
                     Circles=false;
                     Upgrading=false; Demolish=!Demolish; Active=Demolish; Cancel(); break;
                 case "road0": case "road1": case "road2": case "road3":
-                    Kind=(RoadKind)(id[4]-'0'); break;
-                case "straight": case "curve": Upgrading=false; Curve=id=="curve"; handle=null; break;
+                    Circles=false; Kind=(RoadKind)(id[4]-'0'); break;
+                case "straight": case "curve": Circles=Upgrading=false; Curve=id=="curve"; handle=null; break;
                 case "chain": Continuous=!Continuous; if(!Continuous) Cancel(); break;
-                case "upgrade": Upgrading=!Upgrading; Cancel(); break;
+                case "upgrade": Circles=false; Upgrading=!Upgrading; Cancel(); break;
                 case "snap": Snap=!Snap; break;
                 case "angle": Angle=!Angle; break;
                 case "grid": Grid=!Grid; break;

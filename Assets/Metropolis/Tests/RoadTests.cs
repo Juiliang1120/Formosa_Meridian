@@ -14,6 +14,34 @@ namespace Metropolis.Foundation.Tests
             return p;
         }
         static RoadNetwork Flat() => new RoadNetwork((x,z)=>10);
+        [Test] public void NearStraightCurveHandlesAllowLongBridgeInBothDirections()
+        {
+            var net=new RoadNetwork((x,z)=>Math.Abs(z-480)<60 ? -3 : 3);
+            V a=new V(853,729), b=new V(490,245);
+            var path=new RoadPath();
+            foreach(float d in new[]{0,1,2,4,8,12,20,35,50,100,200})
+            foreach(float offset in new[]{0f,.5f})
+            foreach(bool reverse in new[]{false,true})
+            {
+                V handle=a+V.Normalize(b-a)*d+new V(.8f,-.6f)*offset;
+                path.Trace(reverse?b:a,handle,reverse?a:b,RoadKind.Boulevard,0);
+                Assert.AreEqual(RoadError.None,net.Check(path),$"{d} m, offset {offset}, reverse {reverse}");
+                Assert.AreEqual(605,path.Length,.1f);
+                Assert.AreEqual(1,path.Bridges.Count);
+            }
+            foreach(float d in new[]{6,10,15,20})
+            {
+                V handle=a+V.Normalize(b-a)*d+new V(.8f,-.6f)*(.23f*d);
+                path.Trace(a,handle,b,RoadKind.Boulevard,0);
+                Assert.AreEqual(RoadError.None,net.Check(path));
+                Assert.Greater(path.Length,605);
+            }
+            path.Trace(V.Zero,new V(-5,0),new V(100,0),RoadKind.Boulevard,0);
+            Assert.AreEqual(RoadError.Bend,net.Check(path));
+            path.Trace(V.Zero,new V(2,0),new V(2,100),RoadKind.Boulevard,0);
+            Assert.AreEqual(RoadError.Bend,net.Check(path));
+        }
+
         [Test] public void SunMovesAcrossTheStreetAndRepeatsAfterMidnight()
         {
             var morning=new Daylight(0);

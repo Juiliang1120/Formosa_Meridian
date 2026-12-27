@@ -462,19 +462,45 @@ namespace Metropolis.Foundation.Tests
             var flow=Manual(net);
             Assert.AreEqual(0,flow.SignalCount);
             Assert.IsTrue(flow.Dispatch(0,exit));
+            Assert.AreEqual(2,node.CircleLanes);
+            float expected=exit==3 ? node.CircleRadius : node.InnerRadius;
             int arc=0;
             for(int i=0;i<1800 && flow.Count>0;i++)
             {
                 flow.Step();
                 if(!flow.TryPose(0,1,out var car)) continue;
                 V d=car.Position-centre;
-                Assert.GreaterOrEqual(d.Length(),node.CircleRadius-.01f);
-                if(d.Length()>node.CircleRadius+.015f) continue;
+                Assert.GreaterOrEqual(d.Length(),expected-.01f);
+                if(d.Length()>expected+.015f) continue;
                 Assert.Greater(d.X*car.Forward.Y-d.Y*car.Forward.X,0);
                 arc++;
             }
             Assert.Greater(arc,0);
             Assert.AreEqual(1,flow.Completed);
+        }
+
+        [Test]
+        public void ThroughVehiclesShareTheCircleOnSeparateRings()
+        {
+            var net=SignalCross(100);
+            var centre=new V(100-Limit);
+            var node=net.JunctionNear(centre,1);
+            Assert.IsTrue(net.ToggleRoundabout(node));
+            var flow=Manual(net);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Assert.IsTrue(flow.Dispatch(0,2));
+            int together=0;
+            for(int tick=0;tick<1800 && flow.Count>0;tick++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var a) || !flow.TryPose(1,1,out var b)) continue;
+                if(System.Math.Abs(V.Distance(a.Position,centre)-node.InnerRadius)>.02f ||
+                   System.Math.Abs(V.Distance(b.Position,centre)-node.CircleRadius)>.02f) continue;
+                Assert.GreaterOrEqual(V.Distance(a.Position,b.Position),3.5f);
+                together++;
+            }
+            Assert.Greater(together,30);
+            Assert.AreEqual(2,flow.Completed);
         }
 
         [Test]
@@ -528,6 +554,9 @@ namespace Metropolis.Foundation.Tests
             Add(net,-100*V.UnitX,100*V.UnitX,RoadKind.Boulevard);
             Add(net,V.Zero,100*V.UnitY,RoadKind.Boulevard);
             Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+            var node=net.JunctionNear(V.Zero,1);
+            Assert.AreEqual(1,node.CircleLanes);
+            Assert.AreEqual(node.CircleRadius,node.InnerRadius);
             Assert.AreEqual(0,Manual(net).SignalCount);
         }
 
