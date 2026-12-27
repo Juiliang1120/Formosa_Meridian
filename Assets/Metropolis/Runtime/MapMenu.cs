@@ -11,10 +11,10 @@ namespace Metropolis.Foundation
         readonly Dictionary<CityMap,Texture2D> previews=new Dictionary<CityMap,Texture2D>();
         readonly Dictionary<CityMap,(Vector2,float,float,float)> views=new Dictionary<CityMap,(Vector2,float,float,float)>();
         public static readonly (string button,CityMap map)[] Choices={
-            ("jade",CityMap.JadeInlet),("tamsui",CityMap.Tamsui),("keelung",CityMap.Keelung)
+            ("touqian",CityMap.Touqian),("tamsui",CityMap.Tamsui),("keelung",CityMap.Keelung)
         };
 
-        static byte[] Load(string name)
+        internal static byte[] Load(string name)
         {
             var data=Resources.Load<TextAsset>("Atlas/"+name);
             if(!data) throw new InvalidOperationException("Missing survey: "+name);
@@ -59,7 +59,7 @@ namespace Metropolis.Foundation
                 }
                 float slope=map.NaturalHeight(u-8,v+8)-map.NaturalHeight(u+8,v-8);
                 float relief=Mathf.Clamp(.97f+slope*.044f,.67f,1.21f);
-                Color ground=Color.Lerp(low,high,h/(id==CityMap.JadeInlet ? 82 : 12));
+                Color ground=Color.Lerp(low,high,h/12);
                 pixels[y*width+x]=new Color(ground.r*relief,ground.g*relief,ground.b*relief);
             }
             texture=new Texture2D(width,height,TextureFormat.RGBA32,true) { wrapMode=TextureWrapMode.Clamp };
@@ -86,7 +86,8 @@ namespace Metropolis.Foundation
         {
             CityMap.Tamsui=>L("Taipei · Tamsui River","臺北・淡水河"),
             CityMap.Keelung=>L("Taipei · Keelung River","臺北・基隆河大彎"),
-            _=>L("Jade Inlet","青嶼灣")
+            CityMap.Touqian=>L("Hsinchu · Touqian River","新竹・頭前溪"),
+            _=>throw new ArgumentOutOfRangeException(nameof(id))
         };
 
         void LocalizeMaps()
@@ -94,7 +95,7 @@ namespace Metropolis.Foundation
             Show("mapSetting",maps!=null);
             if(maps==null)
             {
-                Text("place","Jade Inlet","青嶼灣");
+                Text("place","Touqian","頭前溪");
                 if(roads!=null)
                 {
                     Show("mapChevron",false);
@@ -106,15 +107,15 @@ namespace Metropolis.Foundation
             {
                 CityMap.Tamsui=>L("Tamsui","淡水河"),
                 CityMap.Keelung=>L("Keelung","基隆河"),
-                _=>CityName(city.Id)
+                _=>L("Touqian","頭前溪")
             };
             tools["maps"].tooltip=L("Switch map","切換地圖")+" · "+CityName(city.Id);
             labels["mapSettingTitle"].text=CityName(city.Id);
             Tool("mapSettings","Switch map","切換地圖");
             foreach(var (button,id) in MapMenu.Choices)
                 labels[button+"Name"].text=CityName(id);
-            Text("mapCredit","Taipei terrain · MOI 20 m DTM (2025) · Open Government Data License 1.0",
-                "臺北地形・內政部 2025 年 20 公尺數值地形模型・政府資料開放授權條款第 1 版");
+            Text("mapCredit","Taiwan terrain · MOI 20 m DTM (2025) · Open Government Data License 1.0",
+                "臺灣地形・內政部 2025 年 20 公尺數值地形模型・政府資料開放授權條款第 1 版");
         }
 
         void ShowMaps()

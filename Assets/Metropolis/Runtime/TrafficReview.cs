@@ -22,6 +22,10 @@ namespace Metropolis.Foundation
                     ui.Refresh(clock,string.Empty);
                 }
                 yield return null;
+                var junction=TrafficExample.TouqianEast;
+                var centre=new Vector2(junction.X,junction.Y);
+                yield return Capture(folder,"00-bridges");
+                orbit.View=(new Vector2(RegionMap.Limit-56,320),192f,0f,65f);
                 Run(3);
                 if(!flow.TryPose(0,1,out var first) || first.Position.X<RegionMap.Limit-20 || first.Forward.X>=0)
                     throw new InvalidOperationException("Missing inbound traffic at east boundary");
@@ -32,32 +36,22 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"01-traffic");
                 ui.RoadCommand("flowHeavy");
                 ui.Handle("language");
-                orbit.Focus(440,-130);
-                orbit.Zoom(-.8f); orbit.Zoom(-.46f); orbit.Move(1,true);
+                orbit.View=(centre,112f,0f,74f);
                 Run(73);
                 if(flow.Queued==0) throw new InvalidOperationException("No traffic queue");
                 yield return Capture(folder,"02-junction");
                 // Same simulation tick, now close enough to inspect the high-detail models.
-                orbit.Focus(482,-126);
-                orbit.Zoom(-.8f);
-                orbit.Drag(new Vector2(36/.27f,32/.22f),Screen.height,true);
-                orbit.Move(1,true);
+                orbit.View=(centre+new Vector2(20,34),65f,69f,32f);
                 vehicles.Draw(flow,(float)clock.Alpha,orbit.Eye);
                 yield return Capture(folder,"02b-fleet");
                 // Sample clearance and both queues before stopping demand at 330 s.
-                var fleetView=orbit.View;
-                orbit.View=(new Vector2(465,-125),65f,-77f,33f);
+                orbit.View=(centre+new Vector2(17,-12),65f,-53f,30f);
                 Run(9);
                 yield return Capture(folder,"02c-yellow");
-                orbit.View=fleetView;
-                orbit.Focus(435.75f,-91);
-                orbit.Drag(new Vector2(-36/.27f,-39/.22f),Screen.height,true);
-                orbit.Move(1,true);
+                orbit.View=(centre+new Vector2(18,31),65f,37f,81f);
                 Run(7);
                 yield return Capture(folder,"02d-dual-queues");
-                orbit.Focus(440,-130);
-                orbit.Zoom(.8f);
-                orbit.Move(1,true);
+                orbit.View=(centre,118f,0f,75f);
                 Run(31);
                 yield return Capture(folder,"02e-signals");
                 ui.Handle("language");
@@ -71,7 +65,7 @@ namespace Metropolis.Foundation
                 if(flow.Count!=0) throw new InvalidOperationException("Queue did not drain");
                 yield return Capture(folder,"03-drained");
                 ui.RoadCommand("flowNormal");
-                var jade=city;
+                var touqian=city;
                 long tick=clock.Tick;
                 var view=orbit.View;
                 ui.Modal("maps");
@@ -84,19 +78,19 @@ namespace Metropolis.Foundation
                 if(city.Id!=CityMap.Keelung || flow.EntranceCount!=3)
                     throw new InvalidOperationException("Missing Keelung network");
                 yield return Capture(folder,"06-keelung");
-                SwitchCity(CityMap.JadeInlet);
-                if(city!=jade || clock.Tick!=tick || !orbit.View.Equals(view))
-                    throw new InvalidOperationException("Failed to resume Jade Inlet");
+                SwitchCity(CityMap.Touqian);
+                if(city!=touqian || clock.Tick!=tick || !orbit.View.Equals(view))
+                    throw new InvalidOperationException("Failed to resume Touqian");
                 yield return Capture(folder,"07-resumed");
                 // Use the player tool so the road batch, shadows and traffic
                 // all rebuild together. Keep the west junction signalised.
                 ui.RoadCommand("roundabout");
-                roads.Point(new Vector3(440,0,-130),4,true);
+                roads.Point(new Vector3(centre.x,0,centre.y),4,true);
                 ui.RoadCommand("roundabout");
                 if(city.Roads.RoundaboutCount!=1 || flow.SignalCount!=10)
                     throw new InvalidOperationException("Roundabout did not replace four signals");
                 ui.RoadCommand("flowHeavy");
-                orbit.View=(new Vector2(440,-130),88f,-16f,68f);
+                orbit.View=(centre,88f,-16f,68f);
                 int untilNoon=(720+1440-(int)((clock.Tick/SimulationClock.Hz+Daylight.StartMinute)%1440))%1440;
                 while(untilNoon>0)
                 {
@@ -106,7 +100,7 @@ namespace Metropolis.Foundation
                     yield return null;
                 }
                 yield return Capture(folder,"08-roundabout");
-                orbit.View=(new Vector2(440,-130),184f,-38f,49f);
+                orbit.View=(centre,184f,-38f,49f);
                 Run(0);
                 var names=new[]{"winter","spring","summer","autumn"};
                 foreach(int season in new[]{1,2,3,0})

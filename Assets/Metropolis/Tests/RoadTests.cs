@@ -186,7 +186,7 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(RoadError.Short,g.Check(new RoadPath()));
         }
 
-        [Test] public void JadeInletPlayerReviewRoute()
+        [Test] public void ProceduralTerrainMixedWidthJunction()
         {
             var map=new RegionMap();
             var g=new RoadNetwork(map.Height);

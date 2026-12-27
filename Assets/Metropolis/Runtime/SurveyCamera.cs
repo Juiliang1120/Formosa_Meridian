@@ -18,6 +18,7 @@ namespace Metropolis.Foundation
         float range, yaw, pitch, targetRange, targetYaw, targetPitch;
         public bool ReducedMotion;
         public float Sensitivity = 1;
+        public TaiwanTerrain Survey => map.Survey;
         public Vector2 Center => center;
         public Vector3 Eye => camera.transform.position;
         public float Heading => yaw;
@@ -55,6 +56,14 @@ namespace Metropolis.Foundation
 
         public void Reset()
         {
+            if (map.Survey?.Map == CityMap.Touqian)
+            {
+                target = new Vector2(0,-108);
+                targetYaw = 0;
+                targetPitch = 64;
+                targetRange = 1710;
+                return;
+            }
             target = new Vector2(-35, -85);
             targetYaw = 18;
             targetPitch = 48;

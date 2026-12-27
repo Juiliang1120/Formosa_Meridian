@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using V=System.Numerics.Vector2;
 
 namespace Metropolis.Foundation.Tests
 {
@@ -240,36 +241,148 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(0f,map.Surface(-2000,-2000));
         }
 
-        static byte[] TaipeiBytes(string name="Taipei",[System.Runtime.CompilerServices.CallerFilePath] string source="")
+        static byte[] SurveyBytes(string name="Taipei",[System.Runtime.CompilerServices.CallerFilePath] string source="")
         {
             var dir=System.IO.Path.GetDirectoryName(source);
             return System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir,"../../Resources/Atlas/"+name+".bytes"));
         }
 
         [Test]
-        public void AtlasValidatesBothSurveysBeforeOpeningAndKeepsTheCurrentCity()
+        public void AtlasValidatesSurveysBeforeOpeningAndKeepsTheCurrentCity()
         {
-            var bytes=TaipeiBytes("Tamsui");
-            var grid=new TaipeiTerrain(bytes,CityMap.Tamsui);
+            var bytes=SurveyBytes("Tamsui");
+            var grid=new TaiwanTerrain(bytes,CityMap.Tamsui);
             Assert.AreEqual(301560,grid.East);
             Assert.AreEqual(2773100,grid.North);
             Assert.AreEqual(2.43f,grid.Elevation(0,0),.001f);
             Assert.AreEqual(-.97f,grid.Elevation(-400,0),.001f);
             Assert.AreEqual(2.45f,grid.Elevation(-1000,0),.001f);
-            Assert.Throws<System.IO.InvalidDataException>(()=>new TaipeiTerrain(bytes));
-            var atlas=new CityAtlas(name=>TaipeiBytes());
-            var jade=atlas.Open(CityMap.JadeInlet);
+            Assert.Throws<System.IO.InvalidDataException>(()=>new TaiwanTerrain(bytes));
+            var atlas=new CityAtlas(name=>SurveyBytes(name=="Tamsui" ? "Taipei" : name));
+            var touqian=atlas.Open(CityMap.Touqian);
             Assert.Throws<System.IO.InvalidDataException>(()=>atlas.Open(CityMap.Tamsui));
             Assert.IsFalse(atlas.Visited(CityMap.Tamsui));
-            Assert.AreSame(jade,atlas.Open(CityMap.JadeInlet));
+            Assert.AreSame(touqian,atlas.Open(CityMap.Touqian));
             Assert.AreEqual(306200,atlas.Terrain(CityMap.Keelung).Survey.East);
             Assert.IsFalse(atlas.Visited(CityMap.Keelung));
         }
 
         [Test]
+        public void TouqianKeepsSurveyElevationsSeparateFromTheRiverSurface()
+        {
+            byte[] bytes=SurveyBytes("Touqian");
+            Assert.Throws<System.IO.InvalidDataException>(()=>new TaiwanTerrain(bytes,CityMap.Tamsui));
+            var grid=new TaiwanTerrain(bytes,CityMap.Touqian);
+            Assert.AreEqual(251480,grid.East);
+            Assert.AreEqual(2744820,grid.North);
+            Assert.AreEqual(26.9f,grid.Elevation(0,0),.001f);
+            Assert.AreEqual(17.63f,grid.Elevation(-1000,1000),.001f);
+            Assert.AreEqual(35.8f,grid.Elevation(1000,-1000),.001f);
+            var map=new RegionMap(grid);
+            Assert.Less(map.Height(0,0),0);
+            Assert.Greater(map.Height(500,500),0);
+            Assert.Greater(map.Height(-500,-500),0);
+            for(int x=-1024;x<=1024;x+=8)
+            {
+                bool water=false;
+                for(int z=-1024;z<=1024;z+=8)
+                    if(map.Height(x,z)<0) { water=true; break; }
+                Assert.IsTrue(water,$"No channel at X={x}");
+            }
+            foreach(int side in new[]{-RegionMap.Half,RegionMap.Half})
+            for(int i=-RegionMap.Half;i<=RegionMap.Half;i+=RegionMap.Pitch)
+            {
+                Assert.AreEqual(grid.LocalHeight(i,side),map.Height(i,side),.001f);
+                Assert.AreEqual(grid.LocalHeight(side,i),map.Height(side,i),.001f);
+            }
+        }
+
+        [Test]
+        public void TouqianTrafficUsesBothBridgesAndReplacesOnlyTheSelectedSignals()
+        {
+            var city=new CityAtlas(name=>SurveyBytes(name)).Open(CityMap.Touqian);
+            var roads=city.Roads;
+            var flow=city.Traffic;
+            Assert.AreEqual(4,flow.EntranceCount);
+            Assert.AreEqual(14,flow.SignalCount);
+            Assert.AreEqual(889977,roads.Funds);
+            int bridges=0;
+            foreach(var path in roads.Paths) if(path.BridgeMetres>0) bridges++;
+            Assert.AreEqual(2,bridges);
+            bool west=false,east=false;
+            for(int tick=1;tick<=9900;tick++)
+            {
+                if(tick==6301) flow.SetDemand(TrafficDemand.Heavy);
+                flow.Step();
+                if(tick==90)
+                {
+                    Assert.IsTrue(flow.TryPose(0,1,out var first));
+                    Assert.Greater(first.Position.X,RegionMap.Limit-20);
+                    Assert.Less(first.Forward.X,0);
+                }
+                if(tick%30!=0 || (east && west)) continue;
+                for(int slot=0;slot<TrafficSimulation.Capacity;slot++)
+                {
+                    if(!flow.TryPose(slot,1,out var pose)) continue;
+                    V p=pose.Position;
+                    if(city.Terrain.NaturalHeight(p.X,p.Y)>=0) continue;
+                    east|=p.X>0;
+                    west|=p.X<0;
+                }
+            }
+            Assert.IsTrue(east && west);
+            Assert.Greater(flow.Queued,0);
+            long trips=flow.Count+flow.Completed;
+            flow.SetDemand(TrafficDemand.Off);
+            for(int i=0;i<36000 && flow.Count>0;i++) flow.Step();
+            Assert.AreEqual(trips,flow.Completed);
+            var node=roads.JunctionNear(TrafficExample.TouqianEast,1);
+            Assert.IsTrue(roads.ToggleRoundabout(node));
+            flow.Synchronize();
+            Assert.AreEqual(10,flow.SignalCount);
+            Assert.IsTrue(roads.Undo());
+            flow.Synchronize();
+            Assert.AreEqual(14,flow.SignalCount);
+            for(int left=3;left>=0;left--)
+            {
+                Assert.IsTrue(roads.Undo());
+                flow.Synchronize();
+                Assert.AreEqual(left,flow.EntranceCount);
+            }
+        }
+
+        [Test]
+        public void TouqianRoadReviewFitsTheNorthBank()
+        {
+            var map=new CityAtlas(name=>SurveyBytes(name)).Terrain(CityMap.Touqian);
+            var roads=new RoadNetwork(map.NaturalHeight);
+            var path=new RoadPath();
+            void Build(V start,V end,RoadKind kind,V? bend=null)
+            {
+                path.Trace(start,bend,end,kind,0);
+                Assert.AreEqual(RoadError.None,roads.Build(path),$"{kind} at {start}");
+                Assert.AreEqual(0,path.BridgeMetres);
+            }
+            Build(new V(240,10),new V(240,440),RoadKind.Street);
+            var junction=new V(240,200);
+            path.Trace(junction,null,new V(-220,200),RoadKind.Street,0);
+            Assert.AreEqual(RoadError.Water,roads.Check(path));
+            Build(junction,new V(480,370),RoadKind.Boulevard,new V(380,200));
+            Assert.AreEqual(3,roads.Edges.Count);
+            for(int i=0;i<4;i++)
+            {
+                float z=240-52*i;
+                var kind=(RoadKind)i;
+                Build(new V(685,z),new V(756,z),kind);
+                Build(new V(756,z),new V(818,z),kind);
+                Build(new V(818,z),new V(910,z+24),kind,new V(865,z));
+            }
+        }
+
+        [Test]
         public void TamsuiStartsWithACrossingAndFourWorkingBoundaryEntrances()
         {
-            var atlas=new CityAtlas(name=>TaipeiBytes(name));
+            var atlas=new CityAtlas(name=>SurveyBytes(name));
             var terrain=atlas.Terrain(CityMap.Tamsui);
             Assert.IsFalse(atlas.Visited(CityMap.Tamsui));
             var city=atlas.Open(CityMap.Tamsui);
@@ -290,14 +403,14 @@ namespace Metropolis.Foundation.Tests
         [Test]
         public void ReturningToACityRestoresItsClockRoadHistoryAndTraffic()
         {
-            var atlas=new CityAtlas(name=>TaipeiBytes(name));
-            var jade=atlas.Open(CityMap.JadeInlet);
-            var funds=jade.Roads.Funds;
-            Assert.IsTrue(jade.Roads.Undo());
-            jade.Traffic.Synchronize();
-            jade.Clock.SetSpeed(SimulationClock.MaxSpeed);
-            for(int i=0;i<100;i++) jade.Clock.Advance(50000);
-            int cars=jade.Traffic.Count;
+            var atlas=new CityAtlas(name=>SurveyBytes(name));
+            var touqian=atlas.Open(CityMap.Touqian);
+            var funds=touqian.Roads.Funds;
+            Assert.IsTrue(touqian.Roads.Undo());
+            touqian.Traffic.Synchronize();
+            touqian.Clock.SetSpeed(SimulationClock.MaxSpeed);
+            for(int i=0;i<100;i++) touqian.Clock.Advance(50000);
+            int cars=touqian.Traffic.Count;
             Assert.Greater(cars,0);
             var tamsui=atlas.Open(CityMap.Tamsui);
             tamsui.Clock.TogglePause();
@@ -305,29 +418,29 @@ namespace Metropolis.Foundation.Tests
             {
                 atlas.Open(CityMap.Keelung).Clock.Advance(100000);
                 Assert.AreSame(tamsui,atlas.Open(CityMap.Tamsui));
-                Assert.AreSame(jade,atlas.Open(CityMap.JadeInlet));
+                Assert.AreSame(touqian,atlas.Open(CityMap.Touqian));
             }
-            Assert.AreEqual(1200,jade.Clock.Tick);
-            Assert.AreEqual(8,jade.Clock.Speed);
-            Assert.AreEqual(cars,jade.Traffic.Count);
+            Assert.AreEqual(1200,touqian.Clock.Tick);
+            Assert.AreEqual(8,touqian.Clock.Speed);
+            Assert.AreEqual(cars,touqian.Traffic.Count);
             Assert.AreEqual(60,atlas.Open(CityMap.Keelung).Clock.Tick);
             Assert.IsTrue(tamsui.Clock.Paused);
             Assert.AreEqual(0,tamsui.Clock.Tick);
             Assert.AreEqual(0,tamsui.Traffic.Count);
             Assert.IsFalse(tamsui.Roads.CanRedo);
-            Assert.IsTrue(jade.Roads.Redo());
-            Assert.AreEqual(funds,jade.Roads.Funds);
+            Assert.IsTrue(touqian.Roads.Redo());
+            Assert.AreEqual(funds,touqian.Roads.Funds);
             Assert.AreEqual(904213,tamsui.Roads.Funds);
         }
 
         [Test]
         public void CompleteGradingMatchesIncrementalConstructionAwayFromTheLastEdit()
         {
-            var atlas=new CityAtlas(name=>TaipeiBytes(name));
-            var city=atlas.Open(CityMap.JadeInlet);
-            var reference=new RegionMap();
+            var atlas=new CityAtlas(name=>SurveyBytes(name));
+            var city=atlas.Open(CityMap.Touqian);
+            var reference=new RegionMap(city.Terrain.Survey);
             var graph=new RoadNetwork(reference.NaturalHeight);
-            TrafficExample.Build(graph,()=>reference.Grade(graph));
+            TrafficExample.Build(graph,CityMap.Touqian,()=>reference.Grade(graph));
             city.Terrain.Grade(city.Roads,true);
             for(int z=0;z<=RegionMap.Cells;z++)
             for(int x=0;x<=RegionMap.Cells;x++)
@@ -338,7 +451,7 @@ namespace Metropolis.Foundation.Tests
         [Test]
         public void TaipeiPreservesSurveyOrientationAndInterpolatesBetweenSamples()
         {
-            var grid=new TaipeiTerrain(TaipeiBytes());
+            var grid=new TaiwanTerrain(SurveyBytes());
             Assert.AreEqual(6.01f,grid.Elevation(0,0),.001f);
             Assert.AreEqual(5.92f,grid.Elevation(20,20),.001f);
             Assert.AreEqual(6.32f,grid.Elevation(-20,-20),.001f);
@@ -347,20 +460,20 @@ namespace Metropolis.Foundation.Tests
             float mid=(6.01f+grid.Elevation(20,0)+grid.Elevation(0,20)+5.92f)/4;
             Assert.AreEqual(mid,grid.Elevation(10,10),.001f);
             var map=new RegionMap(grid);
-            Assert.AreEqual(6.01f-TaipeiTerrain.WaterLevel,map.Height(0,0),.001f);
+            Assert.AreEqual(6.01f-TaiwanTerrain.WaterLevel,map.Height(0,0),.001f);
             Assert.AreEqual(0,map.Surface(0,-440));
             for(int i=-RegionMap.Half;i<=RegionMap.Half;i+=RegionMap.Pitch)
             foreach(int side in new[]{-RegionMap.Half,RegionMap.Half})
             {
-                Assert.AreEqual(grid.Elevation(i,side)-TaipeiTerrain.WaterLevel,map.Height(i,side),.001f);
-                Assert.AreEqual(grid.Elevation(side,i)-TaipeiTerrain.WaterLevel,map.Height(side,i),.001f);
+                Assert.AreEqual(grid.Elevation(i,side)-TaiwanTerrain.WaterLevel,map.Height(i,side),.001f);
+                Assert.AreEqual(grid.Elevation(side,i)-TaiwanTerrain.WaterLevel,map.Height(side,i),.001f);
             }
         }
 
         [Test]
         public void TaipeiCrossesKeelungRiverOnAllFourRoadTypes()
         {
-            var map=new RegionMap(new TaipeiTerrain(TaipeiBytes()));
+            var map=new RegionMap(new TaiwanTerrain(SurveyBytes()));
             foreach(RoadKind kind in Enum.GetValues(typeof(RoadKind)))
             {
                 var graph=new RoadNetwork(map.NaturalHeight);
@@ -377,7 +490,7 @@ namespace Metropolis.Foundation.Tests
         [Test]
         public void TaipeiCurvedBridgeFitsLeveeAndExtendsTheDemoNetwork()
         {
-            var map=new RegionMap(new TaipeiTerrain(TaipeiBytes()));
+            var map=new RegionMap(new TaiwanTerrain(SurveyBytes()));
             var graph=new RoadNetwork(map.NaturalHeight);
             TrafficExample.Build(graph,()=>map.Grade(graph));
             var path=new RoadPath();
@@ -405,19 +518,19 @@ namespace Metropolis.Foundation.Tests
         [Test]
         public void TaipeiRejectsInvalidSurveyData()
         {
-            Assert.Throws<System.IO.InvalidDataException>(()=>new TaipeiTerrain(Array.Empty<byte>()));
-            byte[] bytes=TaipeiBytes();
+            Assert.Throws<System.IO.InvalidDataException>(()=>new TaiwanTerrain(Array.Empty<byte>()));
+            byte[] bytes=SurveyBytes();
             bytes[4]++;
-            Assert.Throws<System.IO.InvalidDataException>(()=>new TaipeiTerrain(bytes));
+            Assert.Throws<System.IO.InvalidDataException>(()=>new TaiwanTerrain(bytes));
             bytes[4]--;
             Array.Copy(BitConverter.GetBytes(-32767f),0,bytes,16,4);
-            Assert.Throws<System.IO.InvalidDataException>(()=>new TaipeiTerrain(bytes));
+            Assert.Throws<System.IO.InvalidDataException>(()=>new TaiwanTerrain(bytes));
         }
 
         [Test]
         public void TaipeiExampleRetainsRoadEditingAndBoundaryTraffic()
         {
-            var map=new RegionMap(new TaipeiTerrain(TaipeiBytes()));
+            var map=new RegionMap(new TaiwanTerrain(SurveyBytes()));
             var graph=new RoadNetwork(map.NaturalHeight);
             TrafficExample.Build(graph,()=>map.Grade(graph));
             Assert.AreEqual(7,graph.Paths.Count);

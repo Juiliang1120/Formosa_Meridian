@@ -108,7 +108,7 @@ namespace Metropolis.Foundation.Tests
                 "slower","faster","motion","mapSettings" })
                 Assert.IsNotNull(root.Q<Button>(id),id);
             Assert.AreEqual(SimulationClock.MaxSpeed+"×",root.Q<Button>("max").text);
-            foreach(var id in new[]{"jade","tamsui","keelung"})
+            foreach(var id in new[]{"touqian","tamsui","keelung"})
             {
                 var card=root.Q<Button>(id);
                 Assert.IsNotNull(card,id);
@@ -196,17 +196,21 @@ namespace Metropolis.Foundation.Tests
         }
 
         [Test]
-        public void TaipeiSceneImportsWithItsSurveyAndTypeface()
+        public void TaiwanScenesImportWithSurveysAndTypeface()
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Metropolis/Scenes/Taipei.unity"));
             var data=Resources.Load<TextAsset>("Atlas/Taipei");
             Assert.IsNotNull(data);
-            Assert.AreEqual(6.01f,new TaipeiTerrain(data.bytes).Elevation(0,0),.001f);
+            Assert.AreEqual(6.01f,new TaiwanTerrain(data.bytes).Elevation(0,0),.001f);
             var font=Resources.Load<Font>("Fonts/NotoSansTC");
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Metropolis/Scenes/Touqian.unity"));
+            var touqian=Resources.Load<TextAsset>("Atlas/Touqian");
+            Assert.IsNotNull(touqian);
+            Assert.AreEqual(26.9f,new TaiwanTerrain(touqian.bytes,CityMap.Touqian).Elevation(0,0),.001f);
             var tamsui=Resources.Load<TextAsset>("Atlas/Tamsui");
             Assert.IsNotNull(tamsui);
-            Assert.AreEqual(2.43f,new TaipeiTerrain(tamsui.bytes,CityMap.Tamsui).Elevation(0,0),.001f);
-            foreach(char c in "青嶼灣臺北淡水基隆河大彎地形高程切換地圖繼續遊戲") Assert.IsTrue(font.HasCharacter(c),c.ToString());
+            Assert.AreEqual(2.43f,new TaiwanTerrain(tamsui.bytes,CityMap.Tamsui).Elevation(0,0),.001f);
+            foreach(char c in "臺灣新竹頭前溪竹北原始臺北淡水基隆河大彎地形高程切換地圖繼續遊戲") Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
 
         [Test]
@@ -223,7 +227,7 @@ namespace Metropolis.Foundation.Tests
                 Assert.IsNotNull(Resources.Load<Font>("Fonts/Overpass"+weight));
                 var tc = Resources.Load<Font>("Fonts/NotoSansTC"+weight);
                 Assert.IsNotNull(tc);
-                foreach (char ch in "青嶼灣") Assert.IsTrue(tc.HasCharacter(ch),weight+" "+ch);
+                foreach (char ch in "臺灣新竹頭前溪竹北原始") Assert.IsTrue(tc.HasCharacter(ch),weight+" "+ch);
             }
             Assert.IsNotNull(Resources.Load<Font>("Fonts/OverpassMono400"));
         }

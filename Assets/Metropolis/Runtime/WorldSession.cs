@@ -48,7 +48,7 @@ namespace Metropolis.Foundation
                 MacGestures.Start();
 #endif
                 if(traffic) maps=new MapMenu();
-                Mount(maps?.Atlas.Open(taipei ? CityMap.Keelung : CityMap.JadeInlet));
+                Mount(maps?.Atlas.Open(taipei ? CityMap.Keelung : CityMap.Touqian));
                 if(traffic && Array.IndexOf(Environment.GetCommandLineArgs(),"-trafficReview")>=0)
                     StartCoroutine(ReviewTraffic());
                 else if (!traffic && construction && Array.IndexOf(Environment.GetCommandLineArgs(),"-roadsReview")>=0)
@@ -69,7 +69,7 @@ namespace Metropolis.Foundation
             frames=0;
             stepCost=0;
             history.Clear();
-            region=city?.Terrain ?? new RegionMap();
+            region=city?.Terrain ?? new CityAtlas(MapMenu.Load).Terrain(CityMap.Touqian);
             clock=city?.Clock ?? new SimulationClock();
             flow=city?.Traffic;
             world=new GameObject("Active city");
@@ -94,12 +94,10 @@ namespace Metropolis.Foundation
             document.panelSettings=panel;
             rig.SetActive(true);
             if(traffic && !maps.RestoreView(city.Id,orbit))
-                TrafficView(city.Id==CityMap.JadeInlet);
+                TrafficView();
             else if(!traffic && construction)
             {
-                orbit.Focus(300,-80);
-                orbit.Zoom(-.28f);
-                orbit.Move(1,true);
+                orbit.View=(new Vector2(240,230),820f,0f,62f);
             }
             ui=new AtlasHud(document,orbit,land.Overview,command,Select,roads,roadArt,city,maps,prior);
             if(typography) ui.Modal("type");
@@ -138,28 +136,15 @@ namespace Metropolis.Foundation
             }
         }
 
-        void TrafficView(bool entrance=false)
+        void TrafficView()
         {
             orbit.Reset();
-            if(city.Id!=CityMap.JadeInlet)
+            if(city.Id!=CityMap.Touqian)
             {
                 orbit.Focus(0,city.Id==CityMap.Tamsui ? 0 : -200);
                 orbit.Zoom(.42f);
                 orbit.Drag(new Vector2(-18/.27f,-12/.22f),Screen.height,true);
-                orbit.Move(1,true);
-                return;
             }
-            if(entrance)
-            {
-                orbit.Focus(RegionMap.Limit-56,-130);
-                orbit.Zoom(-.8f); orbit.Zoom(-.7f);
-            }
-            else
-            {
-                orbit.Focus(360,-150);
-                orbit.Zoom(-.69f);
-            }
-            orbit.Drag(new Vector2(-18/.27f,-17/.22f),Screen.height,true);
             orbit.Move(1,true);
         }
 

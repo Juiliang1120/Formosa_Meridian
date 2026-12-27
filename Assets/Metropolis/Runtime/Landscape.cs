@@ -41,7 +41,7 @@ namespace Metropolis.Foundation
             map = region; roads = editable;
             var shader = Resources.Load<Shader>("Atlas/Coast");
             if (!shader || !shader.isSupported) throw new InvalidOperationException("Coast shader unavailable");
-            parent = new GameObject(map.Survey==null ? "Jade Inlet" : "Taipei");
+            parent = new GameObject("Landscape");
             parent.transform.SetParent(host, false);
             material = new Material(shader);
             Overview = new Texture2D(192, 192, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -141,8 +141,9 @@ namespace Metropolis.Foundation
             Color ground=Color.Lerp(grass,Rgb(0x34533f),density*.82f);
             float stone=Mathf.Max((h-180)/175,(1-n.y)*3.3f);
             ground=Color.Lerp(ground,Rgb(0x857f72),stone);
-            float beach=map.Survey==null ? (h-.3f)/4 : h/2.2f;
-            ground=Color.Lerp(Rgb(map.Survey==null ? 0xc2b48c : 0x8a8468),ground,
+            bool touqian=map.Survey?.Map==CityMap.Touqian;
+            float beach=map.Survey==null ? (h-.3f)/4 : touqian ? (h-.85f)/.85f : h/2.2f;
+            ground=Color.Lerp(Rgb(touqian ? 0xbcb18d : map.Survey==null ? 0xc2b48c : 0x8a8468),ground,
                 Mathf.SmoothStep(0,1,Mathf.Clamp01(beach)));
             return ground;
         }
@@ -156,7 +157,7 @@ namespace Metropolis.Foundation
             var survey=map.Survey;
             for(int j=0;j<=rows;j++)
             {
-                float d=RegionMap.Half+(TaipeiTerrain.Radius-RegionMap.Half)*(j/(float)rows);
+                float d=RegionMap.Half+(TaiwanTerrain.Radius-RegionMap.Half)*(j/(float)rows);
                 for(int i=0;i<stride;i++)
                 {
                     float x=d*(i-RegionMap.Cells/2)/(RegionMap.Cells/2), z=d;
@@ -170,11 +171,11 @@ namespace Metropolis.Foundation
                     Triangle(k+1,k+stride,k+stride+1);
                 }
             }
-            Upload($"Taipei horizon {side}",0,0,false);
+            Upload($"Survey horizon {side}",0,0,false);
 
-            float Height(float x,float z) => survey.Elevation(
-                Mathf.Clamp(x,-TaipeiTerrain.Radius,TaipeiTerrain.Radius),
-                Mathf.Clamp(z,-TaipeiTerrain.Radius,TaipeiTerrain.Radius))-TaipeiTerrain.WaterLevel;
+            float Height(float x,float z) => survey.LocalHeight(
+                Mathf.Clamp(x,-TaiwanTerrain.Radius,TaiwanTerrain.Radius),
+                Mathf.Clamp(z,-TaiwanTerrain.Radius,TaiwanTerrain.Radius));
         }
 
         void Upload(string name,int left,int bottom,bool editable)

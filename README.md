@@ -1,6 +1,6 @@
 # Project Metropolis
 
-原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
+以臺灣河川、城鎮與交通為主題的原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
 
 ## 各階段驗收報告
 
@@ -9,36 +9,40 @@
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。雲端核心 157/157，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，頭前溪版 160/160，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 
+**[新竹・頭前溪](docs/TAIPEI.md)**　預設地圖從新竹市與竹北之間的頭前溪開始。兩座可通車的橋跨過河床與礫洲，北岸有林蔭大道，南岸有沿溪道路。四個聯外入口可逐一拆除、復原。[開場視角](docs/screenshots/phase03-touqian-overview.jpg)
+
+![頭前溪雙橋離線預覽](docs/screenshots/phase03-touqian.jpg)
+
 **[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　「交通 → 圓環」點選十字路口，該路口即移除號誌並改採環內車優先。再點一次可還原。按底欄季節預覽四季樹色。[圓環預覽](docs/screenshots/phase03-roundabout.jpg) · [號誌近景](docs/screenshots/phase03-signal-detail.jpg)
 
-**[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大青嶼灣東側十字路口。選「交通 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
+**[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大頭前溪北岸東側十字路口。選「交通 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
 
-**[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[青嶼灣離線預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
+**[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[舊版車隊預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
 
-**Metropolis → Phase 03 → Build Mac Traffic** 將青嶼灣、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/MetropolisTraffic.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
+**Metropolis → Phase 03 → Build Mac Traffic** 將新竹・頭前溪、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/MetropolisTraffic.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
 
-**[自動跨河橋與地景](docs/phases/03.md#自動跨河橋與地景)**　選任一道路，從陸地拉到對岸即可預覽橋長與總價。橋段按一般道路的 3 倍計價。[臺北離線預覽](docs/screenshots/phase03-bridge-river.jpg) · [青嶼灣離線預覽](docs/screenshots/phase03-bridge-jade.jpg)
+**[自動跨河橋與地景](docs/phases/03.md#自動跨河橋與地景)**　選任一道路，從陸地拉到對岸即可預覽橋長與總價。橋段按一般道路的 3 倍計價。[臺北離線預覽](docs/screenshots/phase03-bridge-river.jpg) · [頭前溪離線預覽](docs/screenshots/phase03-touqian.jpg)
 
 [Blender 車款預覽](docs/screenshots/phase03-blender.png) · [跨段停等預覽](docs/screenshots/phase03-queue-seam.png) · [可編輯原檔與匯出說明](ArtSource/README.md)。兩張預覽均為 Blender 離線渲染。
 
-1. 在 Unity 停止播放，選 **Metropolis → Phase 03 → Open Traffic**，按 Play。鏡頭從東側入口開始，按重設視角可回到市區路口。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
+1. 在 Unity 停止播放，選 **Metropolis → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
 2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。點底部「交通」可切換測試車流，查看入口、在途車輛、均速、排隊和抵達數。「停發」會讓車輛跑完現有行程。成功編輯道路後會重新開始測試車流。
-3. **Metropolis → Phase 03 → Build and Review Mac** 會建置並啟動獨立版，拍攝八張交通畫面，包含黃燈、雙列停等和路口放行，接著拍攝選單、淡水河、基隆河大彎和返回青嶼灣的畫面。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+3. **Metropolis → Phase 03 → Build and Review Mac** 會建置並啟動獨立版，拍攝 18 張畫面，包含雙橋全景、東側入口、黃燈、雙列停等、路口放行、地圖切換、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
 
-## Phase 02 · 青嶼灣道路建造
+## Phase 02 · 頭前溪道路建造
 
 1. 用 Unity 6.0（6000.0.85f2）開啟專案，停止播放後選 **Metropolis → Phase 02 → Open Roads**，再按 **▶ Play**。場景為 `Assets/Metropolis/Scenes/Roads.unity`。
-2. 點底部「道路」，在東岸空地試鋪直路，依序點起點和終點。曲線需在兩點間多點一次控制點。懸停縮圖一秒看詳細資料。預設從終點接續鋪路，按 Esc 結束接續。用「升級」替換單段，「拆除」移除單段。左下兩個彎箭頭依序為復原、重做。關閉工具後點道路查看該段資訊。
+2. 點底部「道路」，在北岸空地試鋪直路，依序點起點和終點。曲線需在兩點間多點一次控制點。懸停縮圖一秒看詳細資料。預設從終點接續鋪路，按 Esc 結束接續。用「升級」替換單段，「拆除」移除單段。左下兩個彎箭頭依序為復原、重做。關閉工具後點道路查看該段資訊。
 3. **Metropolis → Phase 02 → Build and Review Mac** 會建置並啟動 `Builds/macOS/MetropolisRoads.app`，拍攝十一張遊戲畫面。操作、輸出位置和 EditMode 測試見[道路驗收流程](docs/phases/02.md)。第八至十一張涵蓋四種道路接縫、路段詳情、升級預覽與完工結果，另可查看離線網格對照圖（[續接](docs/screenshots/phase02-seams.png)｜[轉角](docs/screenshots/phase02-turns.png)）。
 
-## Phase 01 · 青嶼灣
+## Phase 01 · 頭前溪
 
 1. 先儲存變更並關閉 Unity。GitHub Desktop 選 `cities_skyline` 的 `main`，按 **Fetch origin → Pull origin**。從同一個資料夾用 Unity 6.0（6000.0.85f2）開啟。首次解析 Input System 若要求啟用並重開 Editor，選 Yes。
-2. 在 Mac 螢幕頂端選 **Metropolis → Phase 01 → Open World**，或雙擊 `Assets/Metropolis/Scenes/JadeInlet.unity`。確認左側是 JadeInlet，按 **▶ Play**，切到 **Game**。攝影機與地形在播放時才建立。不需再按 Prepare Benchmark。
+2. 在 Mac 螢幕頂端選 **Metropolis → Phase 01 → Open World**，或雙擊 `Assets/Metropolis/Scenes/Touqian.unity`。確認左側是 Touqian，按 **▶ Play**，切到 **Game**。攝影機與地形在播放時才建立。不需再按 Prepare Benchmark。
 3. 點一下 Game 取得焦點，游標放在地形上。Mac 觸控板**雙指滑動平移、張開放大、捏合縮小**，Option 拖曳旋轉。滑鼠可左鍵拖曳平移、滾輪縮放。點地面或水面再按 F 定位，空白鍵暫停，P 看效能，T 看字體，R 重設視角。切換場景前先停止播放。
 4. **Window → General → Test Runner → EditMode** 可執行 **Run All**。用 **Export Results** 匯出 XML。Phase 01 驗收時共 28 項，Phase 02 本次通過 77/77 項。
 5. 獨立版請選 **Metropolis → Phase 01 → Build Mac World**，輸出到 `Builds/macOS/MetropolisWorld.app`。詳見[完整操作、測試紀錄與追蹤項目](docs/phases/01.md)。

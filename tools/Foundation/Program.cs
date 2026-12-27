@@ -46,7 +46,7 @@ static class Program
         mesh.Render(graph,false);
         Require(mesh.Vertices.Count>0 && mesh.Indices.TrueForAll(i=>i>=0 && i<mesh.Vertices.Count),"Road mesh");
         Require(graph.Undo() && graph.Undo() && graph.Edges.Count==0 && graph.Funds==1000000,"Undo");
-        Console.WriteLine("PASS Jade Inlet road construction, rejection, topology, mesh indices and rollback");
+        Console.WriteLine("PASS procedural fixture road construction, rejection, topology, mesh indices and rollback");
     }
 
     static void CheckBridge(RegionMap map)

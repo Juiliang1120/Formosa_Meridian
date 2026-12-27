@@ -8,7 +8,7 @@ using UnityEngine;
 internal static class WorldSetup
 {
     const string Base = "Assets/Metropolis/Scenes/";
-    const string World = Base + "JadeInlet.unity", Type = Base + "Typography.unity";
+    const string World = Base + "Touqian.unity", Type = Base + "Typography.unity";
     const string OpenMenu = "Metropolis/Phase 01/Open World";
     const string TypeMenu = "Metropolis/Phase 01/Open Typography";
     const string BuildMenu = "Metropolis/Phase 01/Build Mac World";

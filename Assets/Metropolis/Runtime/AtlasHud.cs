@@ -254,8 +254,8 @@ namespace Metropolis.Foundation
                 StyleText(sample,family,weight);
                 line.Add(legend); line.Add(sample); list.Add(line);
             }
-            Line("Display","display","Jade Inlet","Overpass",700);
-            Line("Heading 1","h1","青嶼灣  ·  北岸","NotoSansTC",700);
+            Line("Display","display","Touqian River","Overpass",700);
+            Line("Heading 1","h1","頭前溪  ·  竹北","NotoSansTC",700);
             Line("Heading 2","h2","Harbour District","Overpass",600);
             Line("Heading 3","h3","地形勘查  ·  Terrain","NotoSansTC",600);
             Line("Body","body","城市規劃與交通運輸  ·  12.8 km","NotoSansTC",400);
@@ -358,12 +358,15 @@ namespace Metropolis.Foundation
             var p = hit.Value;
             bool water = p.y < 0;
             Text("selection",water ? "Water" : "Land",water ? "水域" : "陸地");
-            var survey=city?.Terrain.Survey;
+            var survey=orbit.Survey;
             if(survey!=null)
             {
                 Text("elevation","Elevation","地形高程");
                 labels["coord"].text=$"E {survey.East+p.x:F0}   N {survey.North+p.z:F0}";
-                labels["height"].text=$"{p.y+TaipeiTerrain.WaterLevel:F1} m";
+                bool original=survey.Map==CityMap.Touqian;
+                if(original) Text("elevation","DTM elevation","原始高程");
+                float elevation=original ? survey.Elevation(p.x,p.z) : p.y+TaiwanTerrain.WaterLevel;
+                labels["height"].text=$"{elevation:F1} m";
                 return;
             }
             Text("elevation",water ? "Water depth":"Elevation",water ? "水深":"海拔");

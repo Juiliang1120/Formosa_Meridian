@@ -1,5 +1,5 @@
 """Crop the MOI nationwide, north-up 20 m GeoTIFF (unpacked .tif + .tfw).
-Usage: python3 tools/import_taipei.py path/to/DEM.tif [output.bytes] [--tamsui]
+Usage: python3 tools/import_taipei.py path/to/DEM.tif [output.bytes] [--tamsui | --touqian]
 Requires Pillow. Does not fetch data or extract archives.
 """
 import argparse
@@ -10,6 +10,7 @@ from PIL import Image
 
 KEELUNG = (306200, 2774600)
 TAMSUI = (301560, 2773100)
+TOUQIAN = (251480, 2744820)
 STEP, RADIUS = 20, 200
 SIDE = 2 * RADIUS + 1
 DEFAULT = Path(__file__).resolve().parents[1] / 'Assets/Resources/Atlas/Taipei.bytes'
@@ -29,7 +30,7 @@ def crop(path, centre=KEELUNG):
     with Image.open(path) as src:
         if src.format != 'TIFF' or src.mode != 'F' or min(left, top) < 0 or \
                 left+SIDE > src.width or top+SIDE > src.height:
-            raise ValueError('Expected a Float32 GeoTIFF covering Taipei')
+            raise ValueError('Expected a Float32 GeoTIFF covering the requested area')
         tags = src.tag_v2
         if tags[259] != 1 or tags[278] != 1 or tags[339] != (3,) or tags[258] != (32,):
             raise ValueError('Expected uncompressed, single row Float32 strips')
@@ -55,10 +56,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path, nargs='?')
-    parser.add_argument('--tamsui', action='store_true', help='Crop the Tamsui River instead of the Keelung River')
+    area = parser.add_mutually_exclusive_group()
+    area.add_argument('--touqian', action='store_true', help='Crop the Touqian River in Hsinchu')
+    area.add_argument('--tamsui', action='store_true', help='Crop the Tamsui River instead of the Keelung River')
     args = parser.parse_args()
-    data = crop(args.source, TAMSUI if args.tamsui else KEELUNG)
+    centre, resource = ((TOUQIAN, 'Touqian') if args.touqian else
+                        (TAMSUI, 'Tamsui') if args.tamsui else (KEELUNG, 'Taipei'))
+    data = crop(args.source, centre)
     if args.output is None:
-        args.output = DEFAULT.with_name('Tamsui.bytes') if args.tamsui else DEFAULT
+        args.output = DEFAULT.with_name(resource + '.bytes')
     args.output.write_bytes(data)
     print(f'{args.output}: {SIDE} x {SIDE} samples, {len(data)} bytes')

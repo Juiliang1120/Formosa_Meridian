@@ -33,16 +33,16 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"01-town");
                 ui.RoadCommand("road");
                 yield return null;
-                var end=Point(240,120);
-                Click(Point(240,-310));
+                var end=Point(240,440);
+                Click(Point(240,10));
                 Preview(end,RoadError.None);
                 yield return Capture(folder,"02-street");
                 Click(end);
                 if(roads.Network.Edges.Count!=1) throw new InvalidOperationException("Street not built");
                 roads.Cancel();
-                var junction=Point(240,-120);
+                var junction=Point(240,200);
                 Click(junction);
-                Preview(Point(0,-120),RoadError.Water);
+                Preview(Point(-220,200),RoadError.Water);
                 yield return Capture(folder,"03-water");
                 roads.Cancel();
                 ui.RoadCommand("road3");
@@ -50,14 +50,14 @@ namespace Metropolis.Foundation
                 ui.ReviewState(camera,tooltip:3);
                 yield return Capture(folder,"04-boulevard");
                 Click(junction);
-                Click(Point(380,-120));
-                var tip=Point(480,50);
+                Click(Point(380,200));
+                var tip=Point(480,370);
                 Preview(tip,RoadError.None);
                 yield return Capture(folder,"05-curve");
                 Click(tip);
                 if(roads.Network.Edges.Count!=3) throw new InvalidOperationException("Junction not built");
                 ui.RoadCommand("road");
-                orbit.Focus(262,-120);
+                orbit.Focus(262,200);
                 orbit.Zoom(-.8f);
                 orbit.Zoom(-.65f);
                 orbit.Move(1,true);
@@ -69,13 +69,13 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"07-network");
                 ui.Handle("language");
                 ui.RoadCommand("network");
-                // Independent extensions on the east plateau. Keep the T junction
+                // Independent extensions on the north bank. Keep the T junction
                 // intact and leave the whole route available for manual inspection.
                 ui.RoadCommand("road");
                 int before=roads.Network.Paths.Count;
                 for(int i=0;i<4;i++)
                 {
-                    float z=-80-52*i;
+                    float z=240-52*i;
                     ui.RoadCommand("road"+i);
                     ui.RoadCommand("straight");
                     Click(Point(685,z)); Click(Point(756,z));
@@ -87,21 +87,16 @@ namespace Metropolis.Foundation
                         throw new InvalidOperationException("Road extension failed: "+roads.Kind+" "+roads.Error);
                 }
                 ui.RoadCommand("road");
-                orbit.Reset();
-                orbit.Focus(798,-174);
-                orbit.Zoom(-.8f);
-                orbit.Zoom(-.35f);
-                orbit.Drag(new Vector2(-18/.27f,-28/.22f),Screen.height,true);
-                orbit.Move(1,true);
+                orbit.View=(new Vector2(798,146),330f,0f,76f);
                 ui.Refresh(clock,string.Empty);
                 yield return Capture(folder,"08-continuations");
-                ui.Selection(Point(722,-132));
+                ui.Selection(Point(722,188));
                 yield return Capture(folder,"09-road-details");
                 ui.Selection(null);
                 ui.RoadCommand("road");
                 ui.RoadCommand("upgrade");
                 ui.RoadCommand("road2");
-                var mid=Point(786,-132);
+                var mid=Point(786,188);
                 Preview(mid,RoadError.None);
                 yield return Capture(folder,"10-upgrade-preview");
                 int funds=roads.Network.Funds;
@@ -117,18 +112,18 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"11-upgraded");
                 ui.RoadCommand("undo");
                 ui.RoadCommand("demo");
-                var south=Point(240,-230);
+                var south=Point(240,90);
                 Preview(south,RoadError.None);
                 if(!roads.HasTarget || Math.Abs(roads.TargetLength-190)>.01f)
                     throw new InvalidOperationException("Expected the 190 m southern segment");
                 Click(south);
                 bool Exists(float z) => roads.Network.PickEdge(new System.Numerics.Vector2(240,z),out _);
-                if(Exists(-230) || !Exists(0) || roads.Network.Funds!=funds)
+                if(Exists(90) || !Exists(320) || roads.Network.Funds!=funds)
                     throw new InvalidOperationException("Segment removal changed its neighbour or funds");
                 ui.RoadCommand("undo");
-                if(!Exists(-230)) throw new InvalidOperationException("Undo removal");
+                if(!Exists(90)) throw new InvalidOperationException("Undo removal");
                 ui.RoadCommand("redo");
-                if(Exists(-230)) throw new InvalidOperationException("Redo removal");
+                if(Exists(90)) throw new InvalidOperationException("Redo removal");
                 ui.RoadCommand("undo");
                 ui.RoadCommand("demo");
                 Debug.Log("Road review captured: "+folder);

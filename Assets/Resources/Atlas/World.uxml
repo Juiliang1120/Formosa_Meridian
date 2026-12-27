@@ -64,10 +64,10 @@
         </ui:VisualElement>
         <ui:VisualElement name="mapList">
           <ui:VisualElement class="row mapCards">
-            <ui:Button name="jade" class="mapCard">
-              <ui:VisualElement name="jadePreview" class="mapPreview" picking-mode="Ignore"/>
-              <ui:Label name="jadeName" class="heading" picking-mode="Ignore"/>
-              <ui:Label name="jadeStatus" class="accent" picking-mode="Ignore"/>
+            <ui:Button name="touqian" class="mapCard">
+              <ui:VisualElement name="touqianPreview" class="mapPreview" picking-mode="Ignore"/>
+              <ui:Label name="touqianName" class="heading" picking-mode="Ignore"/>
+              <ui:Label name="touqianStatus" class="accent" picking-mode="Ignore"/>
             </ui:Button>
             <ui:Button name="tamsui" class="mapCard">
               <ui:VisualElement name="tamsuiPreview" class="mapPreview" picking-mode="Ignore"/>

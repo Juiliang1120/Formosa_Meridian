@@ -26,14 +26,15 @@ static class TrafficReplay
     {
         var atlas=new CityAtlas(key=>File.ReadAllBytes(Path.Combine("Assets","Resources","Atlas",key+".bytes")));
         var poses=new VehiclePose[TrafficSimulation.Capacity];
-        foreach(var map in new[]{CityMap.JadeInlet,CityMap.Tamsui,CityMap.Keelung})
+        foreach(var map in new[]{CityMap.Touqian,CityMap.Tamsui,CityMap.Keelung})
         {
             var city=atlas.Open(map);
             var flow=city.Traffic;
             if(roundabouts>0)
             {
+                V east=map==CityMap.Touqian ? TrafficExample.TouqianEast : new V(440,-130);
                 foreach(var node in city.Roads.Nodes)
-                    if(node.Degree==4 && (roundabouts==2 || node.Point.X==440) && !city.Roads.ToggleRoundabout(node))
+                    if(node.Degree==4 && (roundabouts==2 || V.DistanceSquared(node.Point,east)<.01f) && !city.Roads.ToggleRoundabout(node))
                         throw new InvalidOperationException($"Cannot convert {map} {node.Point}");
                 if(city.Roads.RoundaboutCount!=roundabouts) throw new InvalidOperationException("Missing island");
                 flow.Synchronize();

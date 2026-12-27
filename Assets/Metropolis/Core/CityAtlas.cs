@@ -4,7 +4,7 @@ using V = System.Numerics.Vector2;
 
 namespace Metropolis.Foundation
 {
-    public enum CityMap { JadeInlet, Tamsui, Keelung }
+    public enum CityMap { Touqian, Tamsui, Keelung }
 
     // Only the active city's clock is advanced. Retain simulation data, never
     // render objects or the HUD, when visiting a different city in this run.
@@ -21,7 +21,7 @@ namespace Metropolis.Foundation
             Id=id;
             Terrain=terrain;
             Roads=new RoadNetwork(terrain.NaturalHeight);
-            TrafficExample.Build(Roads);
+            TrafficExample.Build(Roads,id);
             if(id==CityMap.Tamsui)
             {
                 // A playable crossing on the demonstration network, not a surveyed road.
@@ -51,12 +51,12 @@ namespace Metropolis.Foundation
             if(terrain.TryGetValue(id,out var map)) return map;
             string resource=id switch
             {
-                CityMap.JadeInlet=>null,
+                CityMap.Touqian=>"Touqian",
                 CityMap.Tamsui=>"Tamsui",
                 CityMap.Keelung=>"Taipei",
                 _=>throw new ArgumentOutOfRangeException(nameof(id))
             };
-            map=new RegionMap(resource==null ? null : new TaipeiTerrain(load(resource),id));
+            map=new RegionMap(new TaiwanTerrain(load(resource),id));
             terrain.Add(id,map);
             return map;
         }
