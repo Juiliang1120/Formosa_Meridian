@@ -405,8 +405,9 @@ namespace Metropolis.Foundation.Tests
             Assert.Less(crossing,origin.X-45);
             var flow=new TrafficSimulation(g);
             flow.SetDemand(TrafficDemand.Off);
-            // South occupies the junction first. The west vehicle is then
-            // the first in its own lane, with no leader setting its headway.
+            // Start on the second phase. West approaches its relocated
+            // crosswalk on red, with no leader setting its headway.
+            for(int i=0;i<38*SimulationClock.Hz;i++) flow.Step();
             Assert.IsTrue(flow.Dispatch(3,2));
             for(int i=0;i<120;i++) flow.Step();
             Assert.IsTrue(flow.Dispatch(0,2));

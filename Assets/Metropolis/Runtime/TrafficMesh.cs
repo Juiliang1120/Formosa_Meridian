@@ -10,7 +10,8 @@ namespace Metropolis.Foundation
         readonly RegionMap map;
         readonly BlenderFleet fleet=new BlenderFleet();
         readonly bool[] near=new bool[TrafficSimulation.Capacity];
-        readonly RoadMesh batch;
+        readonly RoadMesh batch,lights;
+        int signalRevision=-1;
         readonly RoadGeometry shape;
         readonly bool[] detailed=new bool[TrafficSimulation.Capacity];
 
@@ -19,10 +20,17 @@ namespace Metropolis.Foundation
             map=region;
             batch=new RoadMesh(host,map,false,true);
             shape=batch.Shape;
+            lights=new RoadMesh(host,map,false);
         }
 
         public void Draw(TrafficSimulation simulation,float alpha,Vector3 eye)
         {
+            if(signalRevision!=simulation.SignalRevision)
+            {
+                lights.Shape.RenderSignals(simulation);
+                lights.Upload();
+                signalRevision=simulation.SignalRevision;
+            }
             fleet.Clear();
             if(simulation.Count==0 && shape.Vertices.Count==0) return;
             shape.Clear();
@@ -49,6 +57,6 @@ namespace Metropolis.Foundation
 
         public void Submit() => fleet.Submit();
 
-        public void Dispose() { fleet.Dispose(); batch.Dispose(); }
+        public void Dispose() { fleet.Dispose(); batch.Dispose(); lights.Dispose(); }
     }
 }

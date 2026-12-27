@@ -44,12 +44,22 @@ namespace Metropolis.Foundation
                 orbit.Move(1,true);
                 vehicles.Draw(flow,(float)clock.Alpha,orbit.Eye);
                 yield return Capture(folder,"02b-fleet");
-                // At 330 seconds both southbound queues are visible near the crosswalk.
-                orbit.Focus(435.75f,-72);
+                // Sample clearance and both queues before stopping demand at 330 s.
+                var fleetView=orbit.View;
+                orbit.View=(new Vector2(465,-125),65f,-77f,33f);
+                Run(9);
+                yield return Capture(folder,"02c-yellow");
+                orbit.View=fleetView;
+                orbit.Focus(435.75f,-91);
                 orbit.Drag(new Vector2(-36/.27f,-39/.22f),Screen.height,true);
                 orbit.Move(1,true);
-                Run(47);
-                yield return Capture(folder,"02c-dual-queues");
+                Run(7);
+                yield return Capture(folder,"02d-dual-queues");
+                orbit.Focus(440,-130);
+                orbit.Zoom(.8f);
+                orbit.Move(1,true);
+                Run(31);
+                yield return Capture(folder,"02e-signals");
                 ui.Handle("language");
                 TrafficView();
                 ui.RoadCommand("flowOff");

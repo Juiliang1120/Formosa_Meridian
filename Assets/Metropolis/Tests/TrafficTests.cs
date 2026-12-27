@@ -441,6 +441,195 @@ namespace Metropolis.Foundation.Tests
             Assert.Greater(compactTicks,30);
         }
 
+        static RoadNetwork SignalCross(int arm)
+        {
+            var net=Flat();
+            var center=new V(arm-Limit,arm-Limit);
+            Add(net,center-arm*V.UnitX,center+arm*V.UnitX,RoadKind.Boulevard);
+            Add(net,center-arm*V.UnitY,center+arm*V.UnitY,RoadKind.Boulevard);
+            return net;
+        }
+
+        static void CheckLights(TrafficSimulation flow,SignalAspect eastWest,SignalAspect northSouth)
+        {
+            Assert.AreEqual(4,flow.SignalCount);
+            for(int i=0;i<4;i++)
+                Assert.AreEqual(flow.SignalApproach(i)<4 ? eastWest : northSouth,flow.SignalAt(i));
+        }
+
+        [Test]
+        public void EmptyIntersectionCyclesThroughYellowAndAllRed()
+        {
+            var flow=Manual(SignalCross(100));
+            int version=flow.SignalRevision;
+            Run(flow,22*30-1);
+            Assert.AreEqual(version,flow.SignalRevision);
+            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
+            flow.Step();
+            CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
+            Run(flow,3*30);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            Run(flow,2*30);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
+            Run(flow,27*30);
+            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
+        }
+
+        [Test]
+        public void LateArrivalWaitsAtYellowUntilNextGreen()
+        {
+            var flow=Manual(SignalCross(100));
+            Run(flow,15*30);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Run(flow,10*30);
+            Assert.AreEqual(1,flow.Queued);
+            Assert.IsTrue(flow.TryPose(0,1,out var stopped));
+            Assert.AreEqual(74-Limit,stopped.Position.X,.01f);
+            Run(flow,29*30-1);
+            Assert.IsTrue(flow.TryPose(0,1,out var waiting));
+            Assert.AreEqual(stopped.Position,waiting.Position);
+            Run(flow,20*30);
+            Assert.AreEqual(1,flow.Completed);
+        }
+
+        [Test]
+        public void CommittedTrafficExtendsAllRedUntilExit()
+        {
+            var flow=Manual(SignalCross(100));
+            Run(flow,14*30);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Assert.IsTrue(flow.Dispatch(3,4));
+            Run(flow,13*30);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            Assert.IsTrue(flow.TryPose(0,1,out var crossing));
+            Assert.Less(System.Math.Abs(crossing.Position.X+Limit-100),25);
+            Assert.AreEqual(1,flow.Queued);
+            Run(flow,4*30);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
+            Run(flow,20*30);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
+        [Test]
+        public void OpposingPairsCanUseAllFourThroughLanesTogether()
+        {
+            var flow=Manual(SignalCross(Limit));
+            for(int lane=0;lane<2;lane++)
+            {
+                Assert.IsTrue(flow.Dispatch(0,2));
+                Assert.IsTrue(flow.Dispatch(2,0));
+            }
+            int concurrent=0;
+            for(int tick=0;tick<210*30 && flow.Count>0;tick++)
+            {
+                flow.Step();
+                int inside=0;
+                for(int id=0;id<4;id++)
+                    if(flow.TryPose(id,1,out var car) && System.Math.Abs(car.Position.X)<10) inside++;
+                if(inside==4) concurrent++;
+            }
+            Assert.Greater(concurrent,30);
+            Assert.AreEqual(4,flow.Completed);
+        }
+
+        [Test]
+        public void LeftTurnAndOpposingThroughMovementCannotCrossTogether()
+        {
+            var flow=Manual(SignalCross(Limit));
+            Assert.IsTrue(flow.Dispatch(0,4));
+            Assert.IsTrue(flow.Dispatch(2,0));
+            int visited=0;
+            for(int tick=0;tick<230*30 && flow.Count>0;tick++)
+            {
+                flow.Step();
+                int inside=0;
+                for(int id=0;id<2;id++)
+                {
+                    if(!flow.TryPose(id,1,out var car) || car.Position.Length()>=24) continue;
+                    inside++;
+                    visited|=1<<id;
+                }
+                if(inside>1) Assert.Fail("Overlapping crossing permissions");
+            }
+            Assert.AreEqual(3,visited);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
+        [Test]
+        public void LampsFollowThePhaseAndDisappearOnUndo()
+        {
+            var net=SignalCross(100);
+            var flow=Manual(net);
+            var mesh=new RoadGeometry(new RegionMap());
+            mesh.RenderSignals(flow);
+            int count=mesh.Vertices.Count;
+            Assert.Greater(count,0);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0x21ffa1));
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0xff3529));
+            Assert.IsFalse(mesh.Indices.Exists(i=>i<0 || i>=count));
+            Run(flow,22*30);
+            mesh.RenderSignals(flow);
+            Assert.AreEqual(count,mesh.Vertices.Count);
+            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Finish==0 && v.Rgb==0xffc122));
+            Assert.IsFalse(mesh.Vertices.Exists(v=>v.Rgb==0x21ffa1));
+            int version=flow.SignalRevision;
+            Assert.IsTrue(net.Undo());
+            flow.Synchronize();
+            Assert.Greater(flow.SignalRevision,version);
+            Assert.AreEqual(0,flow.SignalCount);
+            mesh.RenderSignals(flow);
+            Assert.IsEmpty(mesh.Vertices);
+            Assert.IsEmpty(mesh.Indices);
+            Assert.IsTrue(net.Redo());
+            flow.Synchronize();
+            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
+        }
+
+        [Test]
+        public void ReversedTStemWaitsForBothThroughApproaches()
+        {
+            var net=Flat();
+            Add(net,new V(120,0),new V(-120,0));
+            Add(net,V.Zero,new V(0,-120));
+            var flow=Manual(net);
+            Assert.AreEqual(3,flow.SignalCount);
+            for(int phase=0;phase<2;phase++)
+            {
+                for(int i=0;i<flow.SignalCount;i++)
+                {
+                    int arc=flow.SignalApproach(i);
+                    RoadEdge edge=net.Edges[arc/2];
+                    V from=(arc%2==0 ? edge.From : edge.To).Point;
+                    Assert.AreEqual(phase==0 ? from.Y==0 : from.Y!=0,flow.SignalAt(i)==SignalAspect.Green);
+                }
+                Run(flow,27*30);
+            }
+        }
+
+        [Test]
+        public void FollowingCarsShareAThroughPathWithClearance()
+        {
+            var net=Flat();
+            V center=new V(100-Limit,0);
+            Add(net,center-100*V.UnitX,center+100*V.UnitX);
+            Add(net,center-100*V.UnitY,center+100*V.UnitY,RoadKind.Boulevard);
+            var flow=Manual(net);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            Run(flow,2*30);
+            Assert.IsTrue(flow.Dispatch(0,2));
+            bool together=false;
+            for(int i=0;i<30*30;i++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var lead) || !flow.TryPose(1,1,out var next)) continue;
+                float a=lead.Position.X-center.X,b=next.Position.X-center.X;
+                if(a<20 && b> -20) together=true;
+                Assert.GreaterOrEqual(a-b,TrafficSimulation.Spacing-.01f);
+            }
+            Assert.IsTrue(together);
+            Assert.AreEqual(2,flow.Completed);
+        }
+
         [Test]
         public void CrossingHoldsOneApproachThenReleasesBoth()
         {
@@ -686,7 +875,19 @@ namespace Metropolis.Foundation.Tests
             sim.SetDemand(TrafficDemand.Heavy);
             Run(sim,73*30);
             Assert.Greater(sim.Queued,0);
-            Run(sim,47*30);
+            Run(sim,9*30);
+            int east=NodeAt(net,new V(440,-130));
+            bool yellow=false;
+            for(int i=0;i<sim.SignalCount;i++)
+            {
+                int arc=sim.SignalApproach(i);
+                var edge=net.Edges[arc/2];
+                if((arc%2==0 ? edge.To : edge.From)==net.Nodes[east] &&
+                    (arc%2==0 ? edge.From : edge.To).Point.X>440)
+                    yellow=sim.SignalAt(i)==SignalAspect.Yellow;
+            }
+            Assert.IsTrue(yellow,"02c must show yellow on the east approach");
+            Run(sim,7*30);
             foreach(float laneX in new[]{437.8f,433.7396f})
             {
                 bool head=false,follower=false;
@@ -697,8 +898,9 @@ namespace Metropolis.Foundation.Tests
                     head|=System.Math.Abs(car.Position.Y+98)<.01f;
                     follower|=System.Math.Abs(car.Position.Y+92)<.01f;
                 }
-                Assert.IsTrue(head && follower,"02c must show two compact stopped queues");
+                Assert.IsTrue(head && follower,"02d must show two compact stopped queues");
             }
+            Run(sim,31*30);
             long trips=sim.Count+sim.Completed;
             sim.SetDemand(TrafficDemand.Off);
             for(int i=0;i<1200*30 && sim.Count>0;i++) sim.Step();

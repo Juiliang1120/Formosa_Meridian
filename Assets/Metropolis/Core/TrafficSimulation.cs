@@ -25,20 +25,18 @@ namespace Metropolis.Foundation
         struct Car
         {
             public int Arc, Next, End, Lane, ExitLane, Turn, Prepare;
-            public bool Changing, Changed;
+            public bool Changing, Changed, Reserved;
             public float Stop, ChangeStart;
             public float Distance, Speed, Crossing, Span;
             public long Requested;
             public VehiclePose Before, Now;
         }
-        struct Gate { public int Owner, Candidate; }
         readonly Car[] cars=new Car[Capacity];
         readonly RoadNetwork roads;
         TrafficRoutes routes;
         TrafficRoutes.TripGroup[] groups;
         int[] nextEntrance;
         int[] itinerary, tails;
-        Gate[] gates;
         int sequence, revision=-1, cooldown;
         uint random;
         long tick;
@@ -67,9 +65,8 @@ namespace Metropolis.Foundation
             foreach(var group in groups) EntranceCount+=group.Entrances.Length;
             itinerary=new int[Capacity*routes.NodeCount];
             tails=new int[2*routes.Lanes.Length];
-            gates=new Gate[routes.NodeCount];
+            BuildSignals();
             for(int i=0;i<tails.Length;i++) tails[i]=-1;
-            for(int i=0;i<gates.Length;i++) gates[i].Owner=gates[i].Candidate=-1;
             for(int i=0;i<cars.Length;i++) cars[i].Arc=-1;
             Count=Queued=sequence=cooldown=0;
             tick=Completed=0; MeanKph=0; random=314159;
@@ -108,11 +105,11 @@ namespace Metropolis.Foundation
             if(length==0) return false;
             int arc=itinerary[start];
             int lane=EntryLane(start,start+length);
-            if(gates[from].Owner>=0 || EntryGap(arc,lane)<Spacing) return false;
+            if(EntryGap(arc,lane)<Spacing) return false;
             ref var car=ref cars[id];
             car=new Car { End=start+length };
             Enter(id,start,lane);
-            car.Before=car.Now=Sample(car);
+            car.Before=car.Now=Sample(id,car);
             Count++;
             return true;
         }
@@ -140,25 +137,11 @@ namespace Metropolis.Foundation
         {
             Synchronize();
             tick++;
+            AdvanceSignals();
             Spawn();
             for(int id=0;id<Capacity;id++)
-                if(cars[id].Arc>=0 && cars[id].Span==0) ConsiderChange(id,ref cars[id]);
-            // Resolve competing approaches before moving any vehicle. Longest wait wins.
-            for(int id=0;id<Capacity;id++)
-            {
-                ref var c=ref cars[id];
-                if(c.Arc<0 || c.Next==c.End || c.Span>0) continue;
-                ref readonly var lane=ref routes.Lanes[c.Arc];
-                if(lane.Continuous || c.Stop-c.Distance>Spacing || Leader(id,c)>=0) continue;
-                if(c.Requested==0) c.Requested=tick;
-                ref var gate=ref gates[lane.To];
-                if(gate.Owner>=0) continue;
-                int previous=c.Turn!=Either ? c.Turn : lane.LaneCount==2 ? c.Lane : Either;
-                c.ExitLane=EntryLane(c.Next,c.End,previous);
-                if(EntryGap(itinerary[c.Next],c.ExitLane)<Spacing) continue;
-                if(gate.Candidate<0 || c.Requested<cars[gate.Candidate].Requested)
-                    gate.Candidate=id;
-            }
+                if(cars[id].Arc>=0 && !cars[id].Reserved) ConsiderChange(id,ref cars[id]);
+            ReserveCrossings();
             Queued=0;
             float sum=0;
             for(int id=0;id<Capacity;id++)
@@ -168,7 +151,7 @@ namespace Metropolis.Foundation
                 c.Before=c.Now;
                 Move(id,ref c);
                 if(c.Arc<0) continue;
-                c.Now=Sample(c);
+                c.Now=Sample(id,c);
                 sum+=c.Speed;
                 if(c.Speed<.5f && c.Span==0 && (c.Requested>0 || Leader(id,c)>=0)) Queued++;
             }
@@ -178,25 +161,21 @@ namespace Metropolis.Foundation
         void Move(int id,ref Car c)
         {
             ref readonly var lane=ref routes.Lanes[c.Arc];
-            ref var gate=ref gates[lane.To];
-            if(gate.Candidate==id)
-            {
-                gate.Owner=id; gate.Candidate=-1;
-            }
-            if(gate.Owner==id && c.Distance>=c.Stop-.001f && c.Span==0)
-            {
-                ref readonly var next=ref routes.Lanes[itinerary[c.Next]];
-                c.Span=lane.Edge.Length-lane.Exit+next.Entry;
-            }
+            if(c.Reserved && c.Distance>=c.Stop-.001f && c.Span==0)
+                c.Span=distances[(id+1)*CrossingPath.Samples-1];
             if(c.Span>0)
             {
                 float target=Math.Min(8,Math.Min(lane.Speed,routes.Lanes[itinerary[c.Next]].Speed));
                 c.Speed=Math.Min(target,c.Speed+3*Dt);
+                float previous=c.Crossing;
                 c.Crossing+=c.Speed*Dt;
+                // Free the stop line once the rear has cleared the approach.
+                if(previous<Spacing && (c.Crossing>=Spacing || c.Crossing>=c.Span))
+                    Remove(id,c.Lane);
                 if(c.Crossing>=c.Span)
                 {
-                    gate.Owner=-1;
-                    Remove(id,c.Lane);
+                    Release(id,lane.To);
+                    c.Reserved=false;
                     Enter(id,c.Next,c.ExitLane);
                 }
                 return;
@@ -204,7 +183,7 @@ namespace Metropolis.Foundation
             int leader=Leader(id,c);
             float limit=leader<0 ? c.Stop : Math.Min(c.Stop,cars[leader].Distance-Spacing);
             float remaining=Math.Max(0,limit-c.Distance);
-            float exitSpeed=gate.Owner==id ? Math.Min(8,routes.Lanes[itinerary[c.Next]].Speed) : 0;
+            float exitSpeed=c.Reserved ? Math.Min(8,routes.Lanes[itinerary[c.Next]].Speed) : 0;
             float safe=MathF.Sqrt(exitSpeed*exitSpeed+2*4*remaining);
             c.Speed=Math.Min(Math.Min(safe,lane.Speed),c.Speed+3*Dt);
             c.Distance+=Math.Min(remaining,c.Speed*Dt);
@@ -218,25 +197,11 @@ namespace Metropolis.Foundation
             }
         }
 
-        VehiclePose Sample(in Car c)
+        VehiclePose Sample(int id,in Car c)
         {
             ref readonly var lane=ref routes.Lanes[c.Arc];
-            V p=SampleLane(c,out V f);
-            if(c.Span>0)
-            {
-                ref readonly var next=ref routes.Lanes[itinerary[c.Next]];
-                V q=next.Sample(next.Entry,c.ExitLane,0,out V g);
-                // A cubic connects the two right-hand offsets with matching tangents.
-                float t=c.Crossing/c.Span;
-                float reach=.45f*V.Distance(p,q);
-                V a=p+f*Math.Min(reach,(lane.Edge.Length-lane.Exit)*.65f);
-                V b=q-g*Math.Min(reach,next.Entry*.65f);
-                V mid=V.Lerp(a,b,t);
-                V left=V.Lerp(V.Lerp(p,a,t),mid,t);
-                V right=V.Lerp(mid,V.Lerp(b,q,t),t);
-                p=V.Lerp(left,right,t);
-                if(V.DistanceSquared(right,left)>.000001f) f=V.Normalize(right-left);
-            }
+            V p=c.Span>0 ? paths[id].Sample(c.Crossing,distances,id*CrossingPath.Samples,out V f)
+                : SampleLane(c,out f);
             var path=lane.Edge.Path;
             if(path.Bridges.Count==0 || c.Span>0) return new VehiclePose(p,f,path.Level,c.Speed);
             float local=c.Distance-routes.Runs[c.Arc].Start;

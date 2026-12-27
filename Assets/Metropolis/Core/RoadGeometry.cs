@@ -15,11 +15,11 @@ namespace Metropolis.Foundation
             public readonly byte Alpha;
             internal readonly int Plane;
             public readonly V LeafDirection;
-            public readonly bool Foliage;
-            public Vertex(V point,float y,int rgb,byte alpha,int plane=-1)
+            public readonly bool Foliage, Emissive;
+            public Vertex(V point,float y,int rgb,byte alpha,int plane=-1,bool emissive=false)
             {
                 Point=point; Y=y; Rgb=rgb; Alpha=alpha; Plane=plane;
-                LeafDirection=default; Foliage=false;
+                LeafDirection=default; Foliage=false; Emissive=emissive;
             }
             internal Vertex(V point,float y,int rgb,V direction) : this(point,y,rgb,255)
             {
@@ -28,7 +28,7 @@ namespace Metropolis.Foundation
 
             // Small material index for the shared road draw. Guides and the
             // network overlay keep their display colours independently of light.
-            public int Finish => Foliage ? 5 : Alpha<255 || Rgb==0x9fffe0 ? 0 :
+            public int Finish => Foliage ? 5 : Emissive || Alpha<255 || Rgb==0x9fffe0 ? 0 :
                 Rgb==Asphalt ? 1 : Rgb==Sidewalk ? 2 : Rgb==0x80a361 ? 3 :
                 Rgb==Stripe || Rgb==0xf5cd80 ? 4 : 6;
         }

@@ -29,7 +29,7 @@ static class TrafficReplay
         foreach(var map in new[]{CityMap.JadeInlet,CityMap.Tamsui,CityMap.Keelung})
         {
             var flow=atlas.Open(map).Traffic;
-            long trips=0;
+            long trips=0, queuedSteps=0;
             for(int tick=1;tick<=60000;tick++)
             {
                 if(tick==6301) flow.SetDemand(TrafficDemand.Heavy);
@@ -39,6 +39,9 @@ static class TrafficReplay
                     flow.SetDemand(TrafficDemand.Off);
                 }
                 flow.Step();
+                if(tick>6300 && tick<=9900) queuedSteps+=flow.Queued;
+                if(tick==9900)
+                    Console.WriteLine($"{map} 330 s: {flow.Count} vehicles, {flow.Completed} arrived, {flow.Queued} waiting, heavy mean queue {queuedSteps/3600d:F2}");
                 if(tick>24000 && flow.Count==0) break;
                 int n=0;
                 for(int id=0;id<TrafficSimulation.Capacity;id++)
