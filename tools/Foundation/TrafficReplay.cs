@@ -8,7 +8,7 @@ using V = System.Numerics.Vector2;
 static class TrafficReplay
 {
     // The fleet tests bound all models by a 4.26 m x 2.18 m footprint.
-    const float Length=2.13f, Width=1.09f;
+    internal const float Length=2.13f, Width=1.09f;
     static V Right(V v) => new V(v.Y,-v.X);
     static float Radius(V axis,V heading) =>
         Length*MathF.Abs(V.Dot(axis,heading))+Width*MathF.Abs(V.Dot(axis,Right(heading)));
@@ -129,12 +129,31 @@ static class TrafficReplay
         }
     }
 
+    public static void CheckLocalStreet()
+    {
+        var poses=new VehiclePose[TrafficSimulation.Capacity];
+        foreach(int sign in new[]{1,-1})
+        {
+            var net=new RoadNetwork((x,z)=>10);
+            var path=new RoadPath();
+            V street=V.UnitX*RegionMap.Limit;
+            path.Trace(-street,null,street,RoadKind.Street,0);
+            if(net.Build(path)!=RoadError.None) throw new InvalidOperationException("Cannot build through street");
+            path.Trace(sign*V.UnitY*RegionMap.Limit,null,V.Zero,RoadKind.Alley,0);
+            if(net.Build(path)!=RoadError.None) throw new InvalidOperationException("Cannot build minor alley");
+            var node=net.JunctionNear(V.Zero,1);
+            if(node?.HasStopSign!=true) throw new InvalidOperationException("Missing minor road stop");
+            ReplayJunction(net,node,$"local T {sign}",0,3,poses);
+        }
+    }
+
     static void ReplayJunction(RoadNetwork net,RoadNode node,string name,int signals,int entries,VehiclePose[] poses)
     {
         var flow=new TrafficSimulation(net);
         foreach(bool ring in new[]{false,true})
         {
-            string label=$"{name} · {(ring ? "roundabout" : "signals")}";
+            if(ring && node.HasStopSign) break;
+            string label=$"{name} · {(ring ? "roundabout" : node.HasStopSign ? "stop" : "signals")}";
             if(ring && !net.ToggleRoundabout(node)) throw new InvalidOperationException(label);
             flow.Synchronize();
             if(flow.SignalCount!=(ring ? signals-node.Degree : signals) || flow.EntranceCount!=entries)

@@ -153,7 +153,8 @@ namespace Metropolis.Foundation
         public static int RingCount(float radius) => radius>=10 ? 2 : radius>0 ? 1 : 0;
         public int CircleLanes => RingCount(CircleRadius);
         public float InnerRadius => CircleLanes==2 ? CircleRadius-RingSpacing : CircleRadius;
-        public bool HasSignals => Degree>=3 && CircleRadius==0;
+        public bool HasStopSign { get; internal set; }
+        public bool HasSignals => Degree>=3 && CircleRadius==0 && !HasStopSign;
         public int Degree { get; internal set; }
         public float Radius { get; internal set; }
         internal RoadNode(V point, int level) { Point=point; Level=level; }
@@ -600,7 +601,8 @@ namespace Metropolis.Foundation
                 ChangeMin=centre-new V(32);
                 ChangeMax=centre+new V(32);
                 DirtyBatches.Clear();
-                DirtyBatches.Add(Batch(centre));
+                // Approach markings live in the batch at either end of a ribbon.
+                MarkBatches();
                 Revision++;
                 return;
             }
@@ -641,18 +643,33 @@ namespace Metropolis.Foundation
             for(int i=0;i<edges.Count;i++)
             {
                 var p=edges[i].Path;
-                if(Affected(p.Min,p.Max,32) && marked.Add(i)) pending.Enqueue(i);
+                if(!Affected(p.Min,p.Max,32)) continue;
+                Enqueue(i);
+                // A split just beyond the edit bounds can change stop control
+                // or remove a circle. Repaint its other arms too, but do not
+                // recursively invalidate the next neighbourhood.
+                Approach(edges[i].From);
+                Approach(edges[i].To);
             }
             while(pending.Count!=0)
             {
                 var edge=edges[pending.Dequeue()];
                 Visit(edge.From); Visit(edge.To);
             }
+            void Enqueue(int index)
+            {
+                if(marked.Add(index)) pending.Enqueue(index);
+            }
+            void Approach(RoadNode node)
+            {
+                if(node.HasStopSign || node.CircleRadius>0)
+                    foreach(int i in incident[node]) Enqueue(i);
+            }
             void Visit(RoadNode node)
             {
                 DirtyBatches.Add(Batch(node.Point));
                 if(node.Degree!=2) return;
-                foreach(int i in incident[node]) if(marked.Add(i)) pending.Enqueue(i);
+                foreach(int i in incident[node]) Enqueue(i);
             }
         }
 
@@ -724,6 +741,8 @@ namespace Metropolis.Foundation
                 int leg=0;
                 foreach(int i in incident[node]) edges[i]=edges[i].WithTrim(node,junction[leg++]);
             }
+            foreach(var node in nodes)
+                if(node.Degree==3) node.HasStopSign=RoadApproach.IsLocalT(this,node);
             Revision++;
         }
     }

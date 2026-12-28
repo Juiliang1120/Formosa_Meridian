@@ -7,7 +7,7 @@ namespace Metropolis.Foundation
     {
         // Lane 0 is next to the centre line, lane 1 is next to the curb.
         const int Inner=0, Outer=1, Either=-1;
-        const float ChangeLength=32, EndBuffer=12;
+        const float ChangeLength=32, EndBuffer=RoadApproach.LaneLock;
         struct Link { public int Ahead, Behind; }
         readonly Link[] links=new Link[Capacity*2];
 
@@ -52,13 +52,9 @@ namespace Metropolis.Foundation
             if(roads.Nodes[incoming.To].Degree<3) return Either;
             V a=incoming.Heading(incoming.Edge.Length);
             V b=routes.Lanes[itinerary[last+1]].Heading(0);
-            return TurnSide(a,b);
-        }
-
-        static int TurnSide(V a,V b)
-        {
-            float cross=a.X*b.Y-a.Y*b.X;
-            return cross>.35f ? Inner : cross<-.35f ? Outer : Either;
+            return RoadApproach.Classify(a,b) switch {
+                Movements.Left=>Inner, Movements.Right=>Outer, _=>Either
+            };
         }
 
         float EntryGap(int arc,int lane)
@@ -88,6 +84,7 @@ namespace Metropolis.Foundation
             c.Distance=routes.Lanes[c.Arc].Entry;
             c.Span=c.Crossing=0;
             c.Requested=0;
+            c.StoppedTicks=0;
             c.Changing=c.Changed=false;
             int last=LastPiece(index,c.End);
             int arc=itinerary[last];

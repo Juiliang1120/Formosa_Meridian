@@ -201,7 +201,12 @@ static class Program
         CheckBridge(map);
         CheckTraffic();
         CheckLocalMeshes(map);
-        if(Array.IndexOf(args,"--multilane")>=0) TrafficReplay.Check();
+        if(Array.IndexOf(args,"--clearance")>=0) RoadClearance.Check(Array.IndexOf(args,"--skew")>=0);
+        if(Array.IndexOf(args,"--multilane")>=0)
+        {
+            TrafficReplay.Check();
+            TrafficReplay.CheckLocalStreet();
+        }
         if(Array.IndexOf(args,"--roundabouts")>=0)
         {
             TrafficReplay.Check(1);

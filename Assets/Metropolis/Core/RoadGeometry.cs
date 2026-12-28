@@ -30,12 +30,12 @@ namespace Metropolis.Foundation
             // network overlay keep their display colours independently of light.
             public int Finish => Foliage ? 5 : Emissive || Alpha<255 || Rgb==0x9fffe0 ? 0 :
                 Rgb==Asphalt ? 1 : Rgb==Sidewalk ? 2 : Rgb==0x80a361 ? 3 :
-                Rgb==Stripe || Rgb==0xf5cd80 || Rgb==NoParking || Rgb==CrossingGreen || Rgb==Amber ? 4 : 6;
+                Rgb==Stripe || Rgb==Yellow || Rgb==NoParking || Rgb==CrossingGreen ? 4 : 6;
         }
         public readonly List<Vertex> Vertices = new List<Vertex>();
         public readonly List<int> Indices = new List<int>();
         readonly RegionMap map;
-        const int NoParking=0xe7463d, CrossingGreen=0x389776, Amber=0xffc44b;
+        const int NoParking=0xe7463d, CrossingGreen=0x389776, Yellow=0xf5cd80;
         const int Asphalt=0x555e63, Sidewalk=0xc9c8bb, Stripe=0xf5f2df, Sky=0xc3f4ff;
         public RoadGeometry(RegionMap terrain) => map=terrain;
         public void Clear() { Vertices.Clear(); Indices.Clear(); Canopies.Clear(); }
@@ -220,13 +220,14 @@ namespace Metropolis.Foundation
         }
 
         static readonly int[] Sides={-1,1};
-        void Surface(RoadNetwork graph,RoadKind kind,RoadNode from,RoadNode to,bool closed,bool overlay)
+        void Surface(RoadNetwork graph,RoadEdge firstEdge,RoadNode from,RoadEdge lastEdge,RoadNode to,bool closed,bool overlay)
         {
-            var spec=RoadSpec.Get(kind);
+            var kind=firstEdge.Path.Kind;
+            var spec=firstEdge.Path.Spec;
             float w=spec.Width*.5f;
             bool median=kind==RoadKind.Boulevard;
-            float a=closed ? 0 : firstTrim;
-            float b=ribbon.Length-(closed ? 0 : lastTrim);
+            float a=closed ? 0 : firstEdge.Trim(from);
+            float b=ribbon.Length-(closed ? 0 : lastEdge.Trim(to));
             Strip(a,b,-w*Curb,w*Curb,Asphalt,0);
             if(level>0 || ribbon.HasBridge) Structure(a,b,w);
             if(level>0 && !closed)
@@ -237,45 +238,73 @@ namespace Metropolis.Foundation
                 if(to.Degree==1) Wall(last.Offset(-w),last.Offset(w),level);
             }
 
-            // On closed loops, distribute the remainder instead of leaving
-            // an extra gap or a double tree at the arbitrary start station.
-            float dash=closed ? Interval(7) : 7;
-            float spacing=closed ? Interval(14) : 14;
+            var near=new RoadApproach(firstEdge,from);
+            var far=new RoadApproach(lastEdge,to);
+            float begin=a+near.WalkEnd, end=b-far.WalkEnd;
+            parking.Clear();
+            if(median && !closed && level==0 && (from.Degree>=3 || to.Degree>=3))
+                PlanParking(a,b);
             foreach(int s in Sides)
             {
-                float side=w*s, margin=w*Curb*s;
-                Strip(a,b,Math.Min(side,margin),Math.Max(side,margin),Sidewalk,.11f);
-                Strip(a,b,side*RoadSpec.EdgeStripe-.115f,side*RoadSpec.EdgeStripe+.115f,Stripe,.1f);
-                if(spec.Lanes==4) Dashes(side*RoadSpec.Divider(kind),.12f);
+                float side=w*s;
+                PaveSidewalk(a,b,w,s);
+                float line=side*RoadSpec.EdgeStripe;
+                Strip(begin,end,line-.075f,line+.075f,Stripe,.1f);
+                if(spec.Lanes==4)
+                {
+                    float divider=side*RoadSpec.Divider(kind);
+                    var approach=s>0 ? near : far;
+                    float solid=approach.StopLine ? Math.Min(RoadApproach.LaneLock,
+                        Math.Max(0,approach.Available*.5f-approach.PaintEnd)) : 0;
+                    float start=s>0 ? a+approach.PaintEnd : begin;
+                    float stop=s>0 ? end : b-approach.PaintEnd;
+                    if(s>0) Double(start,start+solid,divider,Stripe);
+                    else Double(stop-solid,stop,divider,Stripe);
+                    Dashes(s>0 ? start+solid : start,s>0 ? stop : stop-solid,divider,Stripe);
+                }
                 if(kind==RoadKind.Street||median)
-                    PlantRow(a,b,side*.87f,closed);
+                    PlantRow(a+(from.Degree>=3 ? 6 : 0),b-(to.Degree>=3 ? 10 : 0),side*.87f,closed);
             }
             if(median)
             {
-                float inset=closed ? 0 : 4;
-                Strip(a+inset,b-inset,-2,2,0x80a361,.12f);
-                for(float d=a+(closed ? spacing*.5f : 9);d<b-(closed ? 0 : 6);d+=spacing)
+                float start=begin+(closed ? 0 : .5f), stop=end-(closed ? 0 : .5f);
+                Median(start,stop,from.Degree>=3,to.Degree>=3);
+                float spacing=closed ? ribbon.Length/Math.Max(1,MathF.Round(ribbon.Length/14)) : 14;
+                float first=closed ? spacing*.5f : from.Degree>=3 ? near.WalkEnd+12 : 9;
+                float last=closed ? 0 : to.Degree>=3 ? far.WalkEnd+12 : 6;
+                for(float d=a+first;d<b-last;d+=spacing)
                     if(ribbon.At(d).Deck.Weight==0) Tree(ribbon.At(d).Centre,level);
             }
-            else if(spec.Lanes==4)
+            else if(spec.Lanes==4) Double(begin,end,0,Yellow);
+            else
             {
-                float inset=closed ? 0 : 3;
-                Strip(a+inset,b-inset,-.265f,-.075f,0xf5cd80,.12f);
-                Strip(a+inset,b-inset,.075f,.265f,0xf5cd80,.12f);
+                // No passing at the two ends. Join short intervening gaps.
+                float x=from.Degree>=3 ? Math.Min(end,begin+22) : begin;
+                float y=to.Degree>=3 ? Math.Max(begin,end-22) : end;
+                if(x>begin && y<end && y-x<120) Double(begin,end,0,Yellow);
+                else
+                {
+                    Double(begin,x,0,Yellow);
+                    Dashes(x,y,0,Yellow);
+                    Double(y,end,0,Yellow);
+                }
             }
-            else Dashes(0,.115f);
-            if(b-a>8)
-            {
-                if(from.Degree>=3) ApproachMarkings(graph,from,a,1,b-a,kind,w);
-                if(to.Degree>=3) ApproachMarkings(graph,to,b,-1,b-a,kind,w);
-            }
+            if(from.Degree>=3) ApproachMarkings(graph,firstEdge,from,a,1,near);
+            if(to.Degree>=3) ApproachMarkings(graph,lastEdge,to,b,-1,far);
             if(overlay) Strip(0,ribbon.Length,-.5f,.5f,0x9fffe0,.67f);
 
-            float Interval(float step) => ribbon.Length/Math.Max(1,MathF.Round(ribbon.Length/step));
-            void Dashes(float lane,float half)
+            void Double(float start,float stop,float offset,int color)
             {
-                for(float d=a+(closed ? (dash-3)*.5f : 4);d<b;d+=dash)
-                    Strip(d,Math.Min(d+3,b),lane-half,lane+half,Stripe,.12f);
+                Strip(start,stop,offset-.15f,offset-.05f,color,.12f);
+                Strip(start,stop,offset+.05f,offset+.15f,color,.12f);
+            }
+            void Dashes(float start,float stop,float lane,int color)
+            {
+                // Articles 181-182. Centre the 4 m strokes on a 10 m pitch.
+                int count=(int)Math.Floor((stop-start+6)/10);
+                float first=(start+stop-10*count+6)*.5f;
+                for(int i=0;i<count;i++)
+                    Strip(first+10*i,first+10*i+4,lane-.05f,lane+.05f,color,.12f);
             }
         }
 
@@ -298,95 +327,25 @@ namespace Metropolis.Foundation
             float next=closed ? spacing*.5f : 8;
             float travelled=0;
             previous=ribbon.At(start).Offset(offset);
+            float station=start;
             for(int i=first;i<ribbon.Count && next<total-3;i++)
             {
+                float stop=Math.Min(end,ribbon.Distance(i));
                 V p=ribbon.Distance(i)>=end ? ribbon.At(end).Offset(offset) : ribbon[i].Offset(offset);
                 float step=V.Distance(previous,p);
                 while(next<travelled+step && next<total-3)
                 {
-                    if(ribbon[i].Deck.Weight==0 && ribbon[i-1].Deck.Weight==0)
-                        Tree(V.Lerp(previous,p,(next-travelled)/step),level,true);
+                    float t=(next-travelled)/step;
+                    if(ribbon[i].Deck.Weight==0 && ribbon[i-1].Deck.Weight==0 &&
+                        !ReservedForParking(station+(stop-station)*t))
+                        Tree(V.Lerp(previous,p,t),level,true);
                     next+=spacing;
                 }
                 travelled+=step;
+                station=stop;
                 previous=p;
                 if(ribbon.Distance(i)>=end) break;
             }
-        }
-
-        // Paint in ribbon coordinates so the stop bars and lane arrows
-        // follow curves, reversed roads and the slope of the approach.
-        void ApproachMarkings(RoadNetwork graph,RoadNode node,float station,int sign,float length,RoadKind kind,float half)
-        {
-            float d=sign>0 ? station+.6f : station-3;
-            float width=half*RoadSpec.EdgeStripe;
-            if(kind!=RoadKind.Alley)
-            {
-                Strip(d,d+2.4f,-width,width,CrossingGreen,.155f);
-                float run=Math.Min(18,length*.5f);
-                float first=sign>0 ? station : station-run;
-                foreach(int side in Sides)
-                {
-                    float curb=half*Curb*side;
-                    Strip(first,first+run,curb-.135f,curb+.135f,NoParking,.17f);
-                }
-            }
-            float bar=station+sign*3.46f;
-            float inner=kind==RoadKind.Boulevard ? 2 : .12f;
-            Strip(bar-.17f,bar+.17f,sign>0 ? inner : -width,sign>0 ? width : -inner,Stripe,.16f);
-            Crossing(d,half);
-            if(half<10 || length<35) return;
-
-            V forward=sign*Normal(ribbon[sign>0 ? 0 : ribbon.Count-1].Across);
-            bool left=false,right=false,straight=false;
-            foreach(int index in graph.Incident(node))
-            {
-                var leg=graph.Edges[index].Outgoing(node);
-                V exit=leg.Path.Tangent(leg.Start)*Math.Sign(leg.End-leg.Start);
-                float turn=forward.X*exit.Y-forward.Y*exit.X;
-                if(turn>.35f) left=true;
-                else if(turn<-.35f) right=true;
-                else if(V.Dot(forward,exit)>0) straight=true;
-            }
-            float divider=half*RoadSpec.Divider(kind);
-            Arrow((inner+divider)*.5f,-1,left);
-            Arrow((width+divider)*.5f,1,right);
-
-            void Arrow(float lane,int side,bool turn)
-            {
-                if(!straight && !turn) return;
-                void Dot(float x,float y)
-                {
-                    var row=ribbon.At(station+sign*(14-y));
-                    Add(row.Offset(sign*(lane+x*side)),level+.16f,Stripe,255,row.Deck);
-                }
-                void Rect(float x,float y,float u,float v)
-                {
-                    int k=Vertices.Count;
-                    Dot(x,y); Dot(u,y); Dot(u,v); Dot(x,v);
-                    Triangle(k,k+1,k+2); Triangle(k,k+2,k+3);
-                }
-                Rect(-.18f,0,.18f,straight ? 4.4f : 2.64f);
-                if(straight)
-                {
-                    int k=Vertices.Count;
-                    Dot(-.85f,4.25f); Dot(.85f,4.25f); Dot(0,6.25f);
-                    Triangle(k,k+1,k+2);
-                }
-                if(turn)
-                {
-                    Rect(.18f,2.28f,.91f,2.64f);
-                    int k=Vertices.Count;
-                    Dot(.85f,1.79f); Dot(.85f,3.13f); Dot(1.95f,2.46f);
-                    Triangle(k,k+1,k+2);
-                }
-            }
-        }
-
-        void Crossing(float d,float half)
-        {
-            for(float x=-half*.68f;x<half*.68f;x+=1.15f)
-                Strip(d,d+2.4f,x,x+.59f,Stripe,.21f);
         }
 
         // The underside, fascia and parapets follow the same rows as the carriageway.
@@ -448,14 +407,14 @@ namespace Metropolis.Foundation
             Triangle(k,k+1,k+2); Triangle(k,k+2,k+3);
         }
 
-        void Post(RoadRibbon.Section row,float offset,float bottom,float top,float width,float depth)
+        void Post(RoadRibbon.Section row,float offset,float bottom,float top,float width,float depth,int tint=0)
         {
             V p=row.Offset(offset), across=V.Normalize(row.Across), along=Normal(across);
             float y=row.Deck.Surface(map.Surface(p.X,p.Y))+level+.28f;
             for(int i=0;i<4;i++)
             {
                 V a=p+across*(i<2 ? width : -width)+along*(i==1 || i==2 ? depth : -depth);
-                int k=Vertices.Count, color=i%2==0?0x767d7b:0x555e60;
+                int k=Vertices.Count, color=tint!=0 ? tint : i%2==0 ? 0x767d7b : 0x555e60;
                 Vertices.Add(new Vertex(a,y+bottom,color,255));
                 Vertices.Add(new Vertex(a,y+top,color,255));
                 int next=i==3 ? k-6 : k+2;
@@ -471,8 +430,6 @@ namespace Metropolis.Foundation
             Face(k,k+1,k+2); Face(k,k+2,k+3);
         }
 
-        float firstTrim,lastTrim;
-
         // Sort outgoing arms around the node. Bridge adjacent curbs only,
         // leaving the mouth of every road clear for the zebra crossing.
         readonly List<RoadMouth> arms=new List<RoadMouth>();
@@ -480,10 +437,10 @@ namespace Metropolis.Foundation
         {
             level=node.Level;
             arms.Clear();
-            foreach(int index in indices) arms.Add(new RoadMouth(edges[index].Outgoing(node),node.Point,edges[index].Trim(node)));
+            foreach(int index in indices) arms.Add(new RoadMouth(edges[index].Outgoing(node),node.Point,edges[index].Trim(node),index));
             arms.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
             if(node.CircleRadius>0) Roundabout(node);
-            else if(node.Degree>=5) KeepClear(node);
+            else if(node.Degree>=3) JunctionMarkings(node,edges);
             float radius=node.Radius+4;
             foreach(var arm in arms) radius=Math.Max(radius,V.Distance(arm.End,node.Point));
             int rings=(int)Math.Ceiling((radius+2)/2);
@@ -503,39 +460,18 @@ namespace Metropolis.Foundation
                     V next=a.Corner(b,node.Point,1,t),curb=a.Corner(b,node.Point,Curb,t),paint=a.Corner(b,node.Point,RoadSpec.EdgeStripe,t);
                     Fill(node,rings,inner,curb);
                     CornerWalk(inner,outer,curb,next,node.Level);
+                    if(node.Degree>=3 && (node.HasStopSign || a.Kind!=RoadKind.Alley && b.Kind!=RoadKind.Alley))
+                    {
+                        // Carry the no-stopping line round the corner on the
+                        // kerb itself. The sidewalk may taper on a skew arm.
+                        V first=V.Lerp(inner,outer,.10f/Math.Max(.1f,V.Distance(inner,outer)));
+                        V last=V.Lerp(curb,next,.10f/Math.Max(.1f,V.Distance(curb,next)));
+                        Quad(inner,first,last,curb,node.Level+.15f,NoParking);
+                    }
                     V n=Stroke(inner-edge),m=Stroke(curb-paint);
                     Quad(edge-n,edge+n,paint+m,paint-m,node.Level+.1f,Stripe);
                     if(node.Level>0) Wall(outer,next,node.Level);
                     outer=next; inner=curb; edge=paint;
-                }
-            }
-        }
-
-        // A yellow box marks the conflict area of a many-way signal junction.
-        void KeepClear(RoadNode node)
-        {
-            float r=Math.Min(8,node.Radius*.52f);
-            V axis=arms[0].Direction, side=Normal(axis);
-            V P(float x,float y) => node.Point+x*axis+y*side;
-            void Line(V a,V b)
-            {
-                V n=Normal(V.Normalize(b-a))*.095f;
-                int steps=(int)Math.Ceiling(V.Distance(a,b)/1.5f);
-                for(int k=0;k<steps;k++)
-                {
-                    V u=V.Lerp(a,b,k/(float)steps),v=V.Lerp(a,b,(k+1f)/steps);
-                    Quad(u-n,u+n,v+n,v-n,node.Level+.15f,Amber);
-                }
-            }
-            foreach(int s in Sides)
-            {
-                Line(P(-r,r*s),P(r,r*s));
-                Line(P(r*s,-r),P(r*s,r));
-                for(int k=-3;k<=3;k++)
-                {
-                    float t=k*r*.5f;
-                    float a=Math.Max(-r,t-r),b=Math.Min(r,t+r);
-                    Line(P(a,s*(a-t)),P(b,s*(b-t)));
                 }
             }
         }
@@ -560,7 +496,7 @@ namespace Metropolis.Foundation
             }
         }
 
-        static V Stroke(V delta) => delta*(.115f/Math.Max(.001f,delta.Length()));
+        static V Stroke(V delta) => delta*(.075f/Math.Max(.001f,delta.Length()));
 
         void Fill(RoadNode node,int rings,V a,V b)
         {
@@ -618,12 +554,13 @@ namespace Metropolis.Foundation
 
             void Draw(int index,RoadNode start,bool loop)
             {
-                var path=edges[index].Path;
+                var first=edges[index];
+                var last=first;
+                var path=first.Path;
                 var target=destination==null?this:destination(RoadNetwork.Batch(start.Point));
                 if(target!=null)
                 {
                     target.level=path.Level;
-                    target.firstTrim=edges[index].Trim(start);
                     target.ribbon.Clear();
                 }
                 var node=start;
@@ -634,7 +571,7 @@ namespace Metropolis.Foundation
                     var next=forward ? edge.To : edge.From;
                     if(target!=null)
                     {
-                        target.lastTrim=edge.Trim(next);
+                        last=edge;
                         target.ribbon.Append(edge.Path,forward ? edge.Start : edge.End,forward ? edge.End : edge.Start,
                             node.Degree==1,next.Degree==1);
                     }
@@ -644,7 +581,7 @@ namespace Metropolis.Foundation
                 }
                 if(target==null) return;
                 if(loop) target.ribbon.Close(path.Spec.Width*.5f);
-                target.Surface(graph,path.Kind,start,node,loop,overlay);
+                target.Surface(graph,first,start,last,node,loop,overlay);
             }
 
             var nodes=graph.Nodes;

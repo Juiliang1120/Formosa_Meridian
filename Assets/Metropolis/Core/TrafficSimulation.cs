@@ -24,7 +24,7 @@ namespace Metropolis.Foundation
         const float Dt=1f/SimulationClock.Hz;
         struct Car
         {
-            public int Arc, Next, End, Lane, ExitLane, Turn, Prepare;
+            public int Arc, Next, End, Lane, ExitLane, Turn, Prepare, StoppedTicks;
             public bool Changing, Changed, Reserved;
             public float Stop, ChangeStart;
             public float Distance, Speed, Crossing, Span;

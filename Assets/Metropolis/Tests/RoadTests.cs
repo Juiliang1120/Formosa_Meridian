@@ -445,7 +445,7 @@ namespace Metropolis.Foundation.Tests
                 flow.Step();
                 if(flow.Queued==0 || !flow.TryPose(1,1,out var car) || car.Speed>.05f) continue;
                 waited=true;
-                Assert.AreEqual(3,crossing-car.Position.X,.1f);
+                Assert.AreEqual(2.25f+.35f+3.5f+2.5f,crossing-car.Position.X,.1f);
             }
             Assert.IsTrue(waited);
             Assert.AreEqual(2,flow.Completed);
@@ -722,6 +722,13 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(original,map.Height(760,-128));
         }
 
+        // The default struct hash collides heavily for axis-aligned grid rows.
+        sealed class VertexComparer : System.Collections.Generic.IEqualityComparer<RoadGeometry.Vertex>
+        {
+            public bool Equals(RoadGeometry.Vertex a,RoadGeometry.Vertex b) => a.Equals(b);
+            public int GetHashCode(RoadGeometry.Vertex v) => HashCode.Combine(v.Point.X,v.Point.Y,v.Y,v.Rgb);
+        }
+
         [Test] public void DirtyDistrictsFollowLongChainsAndSkipDistantRoads()
         {
             var g=Flat();
@@ -740,7 +747,8 @@ namespace Metropolis.Foundation.Tests
                 });
                 full.Render(g,true);
                 Assert.AreEqual(full.Indices.Count,batches.Values.Sum(b=>b.Indices.Count));
-                var expected=full.Vertices.GroupBy(v=>v).ToDictionary(group=>group.Key,group=>group.Count());
+                var comparer=new VertexComparer();
+                var expected=full.Vertices.GroupBy(v=>v,comparer).ToDictionary(group=>group.Key,group=>group.Count(),comparer);
                 foreach(var v in batches.Values.SelectMany(b=>b.Vertices))
                 {
                     if(!expected.TryGetValue(v,out int count) || count<1) Assert.Fail("Stale batch vertex");
@@ -757,6 +765,14 @@ namespace Metropolis.Foundation.Tests
             Assert.IsFalse(g.DirtyBatches.Contains(RoadNetwork.Batch(new V(-900,600))));
             Assert.IsTrue(g.DirtyBatches.Contains(RoadNetwork.Batch(V.Zero)));
             Add(g,RoadKind.Street,new V(640,-100),new V(640,100)); Update();
+            Assert.IsTrue(g.Undo()); Update();
+            Assert.IsTrue(g.Redo()); Update();
+            Add(g,RoadKind.Avenue,new V(-310,380),new V(310,380)); Update();
+            Add(g,RoadKind.Avenue,new V(0,170),new V(0,590)); Update();
+            var centre=new V(0,380);
+            Assert.IsTrue(g.ToggleRoundabout(g.JunctionNear(centre,1))); Update();
+            Assert.IsFalse(g.DirtyBatches.Contains(RoadNetwork.Batch(new V(-900,600))));
+            Assert.IsTrue(g.ToggleRoundabout(g.JunctionNear(centre,1))); Update();
             Assert.IsTrue(g.Undo()); Update();
             Assert.IsTrue(g.Redo()); Update();
         }

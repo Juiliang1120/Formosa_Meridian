@@ -652,9 +652,27 @@ namespace Metropolis.Foundation.Tests
         }
 
         [Test]
+        public void OnlyWaitingArmGetsTheFirstGreenAfterStartup()
+        {
+            var flow=Manual(SignalCross(90));
+            Assert.IsTrue(flow.Dispatch(3,4));
+            Run(flow,3*30-1);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            flow.Step();
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
+            Run(flow,30*30);
+            Assert.AreEqual(1,flow.Completed);
+        }
+
+        [Test]
         public void EmptyIntersectionRestsUntilSideDemandThenGapsOutEarly()
         {
             var flow=Manual(SignalCross(100));
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            Run(flow,3*30-1);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            flow.Step();
+            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
             int version=flow.SignalRevision;
             Run(flow,60*30);
             Assert.AreEqual(version,flow.SignalRevision);
@@ -666,7 +684,9 @@ namespace Metropolis.Foundation.Tests
             CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
             flow.Step();
             CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
-            Run(flow,2*30-1);
+            // A 32 m boulevard has a 20 m trim at each mouth and a
+            // 5.75 m setback. Ceil((45.75 + 6) / (50 / 3.6) * 30) = 112.
+            Run(flow,112-1);
             CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
             flow.Step();
             CheckLights(flow,SignalAspect.Red,SignalAspect.Green);
@@ -679,11 +699,9 @@ namespace Metropolis.Foundation.Tests
         {
             var flow=Manual(SignalCross(100));
             Assert.IsTrue(flow.Dispatch(0,4));
-            Run(flow,6*30-1);
-            CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
+            Run(flow,3*30-1);
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
             flow.Step();
-            CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
-            Run(flow,5*30);
             CheckLights(flow,SignalAspect.Left,SignalAspect.Red);
             var mesh=new RoadGeometry(new RegionMap());
             mesh.RenderSignals(flow);
@@ -698,6 +716,7 @@ namespace Metropolis.Foundation.Tests
         public void LateArrivalWaitsAtYellowUntilNextGreen()
         {
             var flow=Manual(SignalCross(100));
+            Run(flow,3*30);
             Assert.IsTrue(flow.Dispatch(3,4));
             Run(flow,6*30);
             CheckLights(flow,SignalAspect.Yellow,SignalAspect.Red);
@@ -705,7 +724,7 @@ namespace Metropolis.Foundation.Tests
             Run(flow,10*30);
             Assert.AreEqual(1,flow.Queued);
             Assert.IsTrue(flow.TryPose(1,1,out var stopped));
-            Assert.AreEqual(74-Limit,stopped.Position.X,.01f);
+            Assert.AreEqual(67.9f-Limit,stopped.Position.X,.01f);
             Run(flow,4*30);
             Assert.IsTrue(flow.TryPose(1,1,out var waiting));
             Assert.AreEqual(stopped.Position,waiting.Position);
@@ -781,6 +800,7 @@ namespace Metropolis.Foundation.Tests
         {
             var net=SignalCross(100);
             var flow=Manual(net);
+            Run(flow,3*30);
             var mesh=new RoadGeometry(new RegionMap());
             mesh.RenderSignals(flow);
             int count=mesh.Vertices.Count;
@@ -804,6 +824,8 @@ namespace Metropolis.Foundation.Tests
             Assert.IsEmpty(mesh.Indices);
             Assert.IsTrue(net.Redo());
             flow.Synchronize();
+            CheckLights(flow,SignalAspect.Red,SignalAspect.Red);
+            Run(flow,3*30);
             CheckLights(flow,SignalAspect.Green,SignalAspect.Red);
         }
 
@@ -815,6 +837,7 @@ namespace Metropolis.Foundation.Tests
             Add(net,centre+120*V.UnitX,centre-120*V.UnitX);
             Add(net,centre,new V(0,-Limit));
             var flow=Manual(net);
+            Run(flow,3*30);
             Assert.IsTrue(flow.Dispatch(3,0));
             Assert.AreEqual(3,flow.SignalCount);
             for(int phase=0;phase<2;phase++)
@@ -826,8 +849,39 @@ namespace Metropolis.Foundation.Tests
                     V from=(arc%2==0 ? edge.From : edge.To).Point;
                     Assert.AreEqual(phase==0 ? from.Y==centre.Y : from.Y!=centre.Y,flow.SignalAt(i)==SignalAspect.Green);
                 }
-                Run(flow,11*30);
+                // Six seconds green, three yellow, then the 40 km/h
+                // street clears 24 + 5.75 + 6 m in 97 clock ticks.
+                Run(flow,9*30+97);
             }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AlleyDriverStopsAndGivesTheStreetPriority(bool through)
+        {
+            var net=Flat();
+            var centre=new V(200-Limit,100-Limit);
+            Add(net,centre-200*V.UnitX,centre+160*V.UnitX);
+            Add(net,centre-100*V.UnitY,centre,RoadKind.Alley);
+            var flow=Manual(net);
+            Assert.AreEqual(0,flow.SignalCount);
+            Assert.IsTrue(flow.Dispatch(NodeAt(net,centre-100*V.UnitY),NodeAt(net,centre-200*V.UnitX)));
+            if(through) Assert.IsTrue(flow.Dispatch(NodeAt(net,centre-200*V.UnitX),NodeAt(net,centre+160*V.UnitX)));
+            int stopped=0;
+            bool entered=false;
+            for(int i=0;i<90*30;i++)
+            {
+                flow.Step();
+                if(!flow.TryPose(0,1,out var car)) break;
+                if(car.Speed<.01f && System.Math.Abs(car.Position.Y-centre.Y+19.6f)<.01f) stopped++;
+                if(entered || car.Position.Y-centre.Y<=-19.5f) continue;
+                Assert.GreaterOrEqual(stopped,30);
+                if(through && flow.TryPose(1,1,out var main))
+                    Assert.Greater(main.Position.X,centre.X+12);
+                entered=true;
+            }
+            Assert.IsTrue(entered);
+            Assert.AreEqual(through ? 2 : 1,flow.Completed);
         }
 
         [Test]
@@ -1099,7 +1153,7 @@ namespace Metropolis.Foundation.Tests
             sim.SetDemand(TrafficDemand.Heavy);
             Run(sim,73*30);
             Assert.Greater(sim.Queued,0);
-            Run(sim,60*30);
+            Run(sim,56*30);
             int east=NodeAt(net,new V(440,-130));
             bool yellow=false;
             for(int i=0;i<sim.SignalCount;i++)
@@ -1119,12 +1173,12 @@ namespace Metropolis.Foundation.Tests
                 {
                     if(!sim.TryPose(id,1,out var car) || car.Speed>.05f ||
                         System.Math.Abs(car.Position.X-laneX)>.01f) continue;
-                    head|=System.Math.Abs(car.Position.Y+98)<.01f;
-                    follower|=System.Math.Abs(car.Position.Y+92)<.01f;
+                    head|=System.Math.Abs(car.Position.Y+97.9f)<.01f;
+                    follower|=System.Math.Abs(car.Position.Y+91.9f)<.01f;
                 }
                 Assert.IsTrue(head && follower,"02d must show two compact stopped queues");
             }
-            Run(sim,31*30);
+            Run(sim,35*30);
             long trips=sim.Count+sim.Completed;
             sim.SetDemand(TrafficDemand.Off);
             for(int i=0;i<1200*30 && sim.Count>0;i++) sim.Step();

@@ -65,6 +65,10 @@ namespace Metropolis.Foundation
             // short side of a junction so the curb cannot turn back on itself.
             V span=last-first;
             float reach=span.Length()*.4f;
+            // If a nearby fork pushed just one mouth far back, the usual
+            // handles pull the kerb into the path of a right-turning car.
+            float x=V.Distance(End,centre),y=V.Distance(b.End,centre);
+            reach*=Math.Clamp(1.4f*Math.Min(x,y)/Math.Max(x,y),.3f,1);
             V c1=first-Direction*Math.Clamp(-V.Dot(span,Direction)*.6f,0,reach);
             V c2=last-b.Direction*Math.Clamp(V.Dot(span,b.Direction)*.6f,0,reach);
             float u=1-t;

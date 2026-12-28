@@ -27,8 +27,7 @@ namespace Metropolis.Foundation
             static float Trim(RoadEdge edge,RoadNode node)
             {
                 if(node.Degree<3) return Math.Min(edge.Length*.42f,node.Degree==1 ? 2.3f : node.Radius+4);
-                float available=edge.Length-edge.Trim(edge.From)-edge.Trim(edge.To);
-                return edge.Trim(node)+Math.Min(6,available*.42f);
+                return edge.Trim(node)+new RoadApproach(edge,node).Stop;
             }
 
             public float Station(float distance) => reversed ? Edge.End-distance : Edge.Start+distance;

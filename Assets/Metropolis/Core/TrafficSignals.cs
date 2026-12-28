@@ -10,22 +10,33 @@ namespace Metropolis.Foundation
         // Pair opposing approaches by their local headings. An unmatched arm
         // (including the stem of a T) gets a phase of its own.
         const int Hz=SimulationClock.Hz;
-        const int YellowTicks=3*Hz, AllRedTicks=2*Hz, GapTicks=2*Hz;
+        const int StartupTicks=3*Hz, YellowTicks=3*Hz, MinimumRedTicks=2*Hz, GapTicks=2*Hz;
         struct Gate
         {
             // Even slots serve through/right. The next odd slot protects left turns.
             public int First, Phase, Phases, Elapsed, Gap, Active;
             public SignalAspect State;
+            public bool Starting;
         }
         Gate[] gates;
-        int[] signals,signalNodes,phase;
-        bool[] demand,canTurnLeft;
+        int[] signals,signalNodes,phase,opposite,clearanceTicks;
+        bool[] demand;
+        Movements[] movements;
         public int SignalCount => signals.Length;
         public int SignalRevision { get; private set; }
         public int SignalApproach(int index) => signals[index];
         public SignalAspect SignalAt(int index) => Aspect(signals[index]);
 
-        internal bool LeftLens(int index) => canTurnLeft[signals[index]];
+        internal Movements SignalTurns(int index) => movements[signals[index]];
+        internal int OppositeSignal(int index) => opposite[index];
+        internal RoadNode SignalNode(int index) => roads.Nodes[routes.Lanes[signals[index]].To];
+
+        internal float StopBarOffset(int index)
+        {
+            var lane=routes.Lanes[signals[index]];
+            var approach=new RoadApproach(lane.Edge,roads.Nodes[lane.To]);
+            return approach.StopLine ? approach.BarStart+RoadApproach.BarWidth*.5f : 0;
+        }
 
         internal TrafficRoutes.Lane SignalLane(int index,out float distance)
         {
@@ -39,8 +50,9 @@ namespace Metropolis.Foundation
             ref readonly var gate=ref gates[routes.Lanes[arc].To];
             if(gate.Phases==0) return SignalAspect.Green;
             if(phase[arc]!=(gate.Phase & ~1)) return SignalAspect.Red;
-            if((gate.Phase&1)==0) return gate.State;
-            if(!canTurnLeft[arc]) return SignalAspect.Red;
+            if((gate.Phase&1)==0)
+                return (movements[arc]&(Movements.Through|Movements.Right))!=0 ? gate.State : SignalAspect.Red;
+            if((movements[arc]&Movements.Left)==0) return SignalAspect.Red;
             return gate.State==SignalAspect.Green ? SignalAspect.Left : gate.State;
         }
 
@@ -54,8 +66,12 @@ namespace Metropolis.Foundation
                 if(node.HasSignals) { nodes++; arms+=node.Degree; }
             signalNodes=new int[nodes];
             signals=new int[arms];
+            opposite=new int[arms];
+            Array.Fill(opposite,-1);
             demand=new bool[2*arms];
-            canTurnLeft=new bool[phase.Length];
+            clearanceTicks=new int[2*arms];
+            Array.Fill(clearanceTicks,MinimumRedTicks);
+            movements=new Movements[phase.Length];
             nodes=arms=0;
             for(int n=0;n<routes.NodeCount;n++)
             {
@@ -63,7 +79,8 @@ namespace Metropolis.Foundation
                 if(!node.HasSignals) continue;
                 signalNodes[nodes++]=n;
                 ref var gate=ref gates[n];
-                gate.State=SignalAspect.Green;
+                gate.State=SignalAspect.Red;
+                gate.Starting=true;
                 gate.First=2*arms;
                 int start=arms;
                 foreach(int edge in roads.Incident(node))
@@ -72,12 +89,7 @@ namespace Metropolis.Foundation
                 {
                     int a=signals[i];
                     V incoming=routes.Lanes[a].Heading(routes.Lanes[a].Edge.Length);
-                    for(int j=start;j<arms;j++)
-                    {
-                        if(i==j) continue;
-                        V outgoing=routes.Lanes[signals[j]^1].Heading(0);
-                        if(TurnSide(incoming,outgoing)==Inner) { canTurnLeft[a]=true; break; }
-                    }
+                    movements[a]=RoadApproach.Allowed(roads,node,routes.Lanes[a].Edge);
                     if(phase[a]>=0) continue;
                     int partner=-1;
                     float best=-.8f;
@@ -87,16 +99,54 @@ namespace Metropolis.Foundation
                         int b=signals[j];
                         if(phase[b]>=0) continue;
                         float dot=V.Dot(incoming,routes.Lanes[b].Heading(routes.Lanes[b].Edge.Length));
-                        if(dot<best) { best=dot; partner=b; }
+                        if(dot<best) { best=dot; partner=j; }
                     }
                     phase[a]=gate.Phases;
                     gate.Phases+=2;
-                    if(partner>=0) phase[partner]=phase[a];
+                    if(partner>=0)
+                    {
+                        phase[signals[partner]]=phase[a];
+                        opposite[i]=partner;
+                        opposite[partner]=i;
+                    }
+                }
+                // The slower or longer of two opposing movements determines
+                // the clearance interval. Compute it only when the graph changes.
+                for(int i=start;i<arms;i++)
+                {
+                    int a=signals[i];
+                    if((movements[a]&Movements.Through)==0) continue;
+                    int slot=gate.First+phase[a];
+                    clearanceTicks[slot]=Math.Max(clearanceTicks[slot],ThroughClearance(a,node));
                 }
             }
             Array.Clear(plannedAt,0,plannedAt.Length);
             activeCount=0;
             SignalRevision++;
+        }
+
+        // Art. 231, vehicles only. W runs from the approach stop line to
+        // the start of the far road. L = 6 m, V is the approach limit in m/s.
+        int ThroughClearance(int arc,RoadNode node)
+        {
+            ref readonly var lane=ref routes.Lanes[arc];
+            var edge=lane.Edge;
+            float stop=edge.Length-edge.Trim(node)-new RoadApproach(edge,node).BarStart;
+            V origin=edge.Path.At(lane.Station(stop)), incoming=lane.Heading(edge.Length);
+            float width=0;
+            foreach(int index in roads.Incident(node))
+            {
+                if(index==arc/2) continue;
+                var other=roads.Edges[index];
+                var leg=other.Outgoing(node);
+                int sign=Math.Sign(leg.End-leg.Start);
+                V heading=leg.Path.Tangent(leg.Start)*sign;
+                if(V.Dot(incoming,heading)<=0 || RoadApproach.Classify(incoming,heading)!=Movements.Through)
+                    continue;
+                V end=leg.Path.At(leg.Start+sign*other.Trim(node));
+                width=Math.Max(width,V.Distance(origin,end));
+            }
+            return (int)MathF.Ceiling(Hz*(width+6)/lane.Speed);
         }
 
         // Give each movement a turn in cyclic order, skipping empty calls.
@@ -105,7 +155,9 @@ namespace Metropolis.Foundation
         {
             for(int k=1;k<gate.Phases;k++)
             {
-                int candidate=(gate.Phase+k)%gate.Phases;
+                // Serve the protected arrow before the through movement of
+                // each pair. No vehicle needs to wait inside the junction.
+                int candidate=(((gate.Phase^1)+k)%gate.Phases)^1;
                 if(calls[gate.First+candidate]) return candidate;
             }
             return gate.Phase;
@@ -129,7 +181,16 @@ namespace Metropolis.Foundation
             {
                 ref var g=ref gates[node];
                 g.Elapsed++;
-                if(g.State==SignalAspect.Green)
+                if(g.Starting)
+                {
+                    // Art. 232: hold all approaches on red for the first 3 s.
+                    if(g.Elapsed<StartupTicks) continue;
+                    g.Starting=false;
+                    g.Phase=demand[g.First+1] ? 1 : 0;
+                    if(!demand[g.First+g.Phase]) g.Phase=NextCall(g,demand);
+                    g.State=SignalAspect.Green;
+                }
+                else if(g.State==SignalAspect.Green)
                 {
                     bool left=(g.Phase&1)!=0;
                     bool busy=demand[g.First+g.Phase];
@@ -153,7 +214,7 @@ namespace Metropolis.Foundation
                 }
                 else
                 {
-                    if(g.Elapsed<AllRedTicks || g.Active!=0) continue;
+                    if(g.Elapsed<clearanceTicks[g.First+g.Phase] || g.Active!=0) continue;
                     int next=NextCall(g,demand);
                     if(next==g.Phase && !demand[g.First+next]) next&=~1;
                     g.Phase=next;
@@ -190,6 +251,8 @@ namespace Metropolis.Foundation
                     lengths[id]=paths[id].Measure(distances,id*CrossingPath.Samples);
                 }
                 if(phase[c.Arc]>=0 && Aspect(c.Arc)!=(c.Turn==Inner ? SignalAspect.Left : SignalAspect.Green)) continue;
+                int target=routes.Lanes[c.Arc].To;
+                if(roads.Nodes[target].HasStopSign && !CanLeaveLocalT(id,target)) continue;
                 if(paths[id].Circulating && tick%RingStride!=0) continue;
                 int i=count++;
                 while(i>0 && cars[waiting[i-1]].Requested>c.Requested)
@@ -212,6 +275,35 @@ namespace Metropolis.Foundation
             }
         }
 
+        // Give a local street priority over its minor alley. Coming to a
+        // complete stop is independent of how long the car has been queued.
+        bool CanLeaveLocalT(int id,int node)
+        {
+            ref var c=ref cars[id];
+            bool minor=routes.Lanes[c.Arc].Edge.Path.Kind==RoadKind.Alley;
+            if(minor)
+            {
+                if(c.Distance<c.Stop-.001f || c.Speed>.01f) return false;
+                if(c.StoppedTicks<Hz) { c.StoppedTicks++; return false; }
+            }
+            else if(c.Turn!=Inner) return true;
+
+            // A main-road left turn waits for oncoming through traffic.
+            // Reserved cars are checked separately against the swept paths.
+            for(int i=0;i<Capacity;i++)
+            {
+                ref readonly var other=ref cars[i];
+                if(i==id || other.Arc<0 || other.Reserved || other.Next==other.End ||
+                    other.Stop-other.Distance>40 || Leader(i,other)>=0) continue;
+                int arc=routes.Lanes[other.Arc].Continuous ? itinerary[LastPiece(other.Next,other.End)] : other.Arc;
+                ref readonly var lane=ref routes.Lanes[arc];
+                if(lane.To!=node || lane.Edge.Path.Kind==RoadKind.Alley || arc==c.Arc) continue;
+                if(!minor && other.Turn==Inner) continue;
+                if(other.Stop-other.Distance<=Math.Max(Spacing,other.Speed*(minor ? 4 : 3))) return false;
+            }
+            return true;
+        }
+
         bool HasClearance(int id,int node)
         {
             ref readonly var c=ref cars[id];
@@ -220,7 +312,7 @@ namespace Metropolis.Foundation
             if(gates[node].Active>0)
             {
                 // A two-arm bend or lane drop retains the alternating single gate.
-                if(gates[node].Phases==0 && !paths[id].Circulating) return false;
+                if(roads.Nodes[node].Degree<3) return false;
                 for(int i=0;i<activeCount;i++)
                 {
                     int other=active[i];

@@ -22,12 +22,7 @@ namespace Metropolis.Foundation
                     Add(centre+v*outer,hi,color); Add(centre+v*inner,lo,color);
                     Triangle(first,first+1,first+2); Triangle(first,first+2,first+3);
                 }
-                if(node.CircleLanes==2 && i%6<3)
-                {
-                    float divider=node.InnerRadius+RoadNode.RingSpacing*.5f;
-                    Band(divider-.1f,divider+.1f,.1f,.1f,Stripe);
-                }
-                Band(rim+.12f,rim+.28f,.095f,.095f,Stripe);
+                Band(rim+.12f,rim+.27f,.095f,.095f,Stripe);
                 Band(rim-.06f,rim,.24f,.025f,0x807968);
                 Band(rim*.92f,rim-.06f,.25f,.24f,0xd4cbb8);
                 Band(bed,rim*.92f,.26f,.25f,i%2==0 ? 0xae8064 : 0xb98a70);
@@ -43,44 +38,45 @@ namespace Metropolis.Foundation
             if(bed>5.8f)
                 for(int i=0;i<5;i++) Tree(centre+Unit(i*(2*MathF.PI/5))*(bed*.65f),.22f);
 
-            foreach(var arm in arms)
+            if(node.CircleLanes==2)
             {
-                V side=Normal(arm.Direction);
-                // Narrow angles can push the crosswalk many metres away from
-                // the ring. Continue the centre and lane markings to the flare.
-                float lead=V.Distance(arm.End,centre)-node.CircleRadius-6;
-                if(lead>6)
-                {
-                    V radial=V.Normalize(arm.End-centre);
-                    V offset=Normal(radial);
-                    foreach(int sign in Sides)
-                    {
-                        for(float d=2;d<lead;d+=1.5f)
-                        {
-                            float end=Math.Min(d+1.5f,lead);
-                            V a=arm.End-radial*d+offset*(sign*(.17f+.52f*d/lead));
-                            V b=arm.End-radial*end+offset*(sign*(.17f+.52f*end/lead));
-                            V n=offset*.1f;
-                            Quad(a-n,a+n,b+n,b-n,.13f,0xf5cd80);
-                        }
-                        if(RoadSpec.Get(arm.Kind).Lanes<4) continue;
-                        float lane=arm.Half*RoadSpec.Divider(arm.Kind);
-                        for(float d=3;d+1.5f<=lead;d+=3.5f)
-                        {
-                            V a=arm.End-radial*d+offset*(sign*lane);
-                            V b=a-radial*1.5f,n=offset*.1f;
-                            Quad(a-n,a+n,b+n,b-n,.13f,Stripe);
-                        }
-                    }
-                }
-                int count=(int)(arm.Half*RoadSpec.Curb/1.15f);
+                float r=node.InnerRadius+RoadNode.RingSpacing*.5f;
+                int count=(int)MathF.Floor(r*2*MathF.PI);
                 for(int i=0;i<count;i++)
                 {
-                    V p=arm.End+side*((i+.5f)*1.15f)-arm.Direction*1.5f;
-                    int k=Vertices.Count;
-                    Add(p-side*.4f,.1f,Stripe); Add(p+side*.4f,.1f,Stripe);
-                    Add(p+arm.Direction*.92f,.1f,Stripe);
-                    Triangle(k,k+1,k+2);
+                    V a=Unit(i/r),b=Unit((i+.5f)/r);
+                    Quad(centre+a*(r-.05f),centre+a*(r+.05f),
+                        centre+b*(r+.05f),centre+b*(r-.05f),.13f,Stripe);
+                }
+            }
+
+            foreach(var arm in arms)
+            {
+                V radial=V.Normalize(arm.End-centre);
+                V side=Normal(V.Normalize(arm.Direction));
+                // The yield sign faces the arriving lane, not the map camera.
+                bool wide=arm.Half>=12;
+                V foot=arm.End+side*(arm.Half*Curb+(wide ? 1.10f : .95f));
+                YieldSign(foot,V.Normalize(arm.Direction),wide ? 1.2f : .9f);
+                if(rim>=2.2f) CircleSign(centre+radial*(rim-.44f),radial,wide ? .90f : .65f);
+
+                // On skew arms the junction fill can extend well beyond the
+                // circulating lanes. Continue the centre lines only to the flare.
+                float lead=V.Distance(arm.End,centre)-node.CircleRadius-6;
+                if(lead<=6) continue;
+                foreach(int sign in Sides)
+                {
+                    for(float d=0;d<lead;d+=1.5f)
+                    {
+                        float end=Math.Min(d+1.5f,lead);
+                        V a=arm.End-radial*d+side*(sign*.10f);
+                        V b=arm.End-radial*end+side*(sign*.10f);
+                        V n=side*.05f;
+                        Quad(a-n,a+n,b+n,b-n,.13f,Yellow);
+                    }
+                    if(RoadSpec.Get(arm.Kind).Lanes<4) continue;
+                    V first=arm.Side(sign*RoadSpec.Divider(arm.Kind)),step=radial*(lead/3);
+                    DashedGuide(first,first-step,first-2*step,first-3*step);
                 }
             }
 

@@ -53,7 +53,10 @@ namespace Metropolis.Foundation
                 // Junction.Fit already separates adjacent mouths. Measure the
                 // actual kerb between them, including narrow sectors at forks.
                 int steps=a.Steps(b,p);
-                space=Math.Min(space,V.Distance(p,a.End));
+                // A two-way local street has no outer lane to absorb the
+                // lateral shift as a car joins or leaves a wide circle.
+                float flare=a.Kind==RoadKind.Street ? 2.5f : 0;
+                space=Math.Min(space,V.Distance(p,a.End)-flare);
                 for(int k=0;k<=steps;k++)
                     space=Math.Min(space,V.Distance(p,a.Corner(b,p,RoadSpec.Curb,k/(float)steps)));
             }

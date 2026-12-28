@@ -241,7 +241,7 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(0f,map.Surface(-2000,-2000));
         }
 
-        static byte[] SurveyBytes(string name="Taipei",[System.Runtime.CompilerServices.CallerFilePath] string source="")
+        internal static byte[] SurveyBytes(string name="Taipei",[System.Runtime.CompilerServices.CallerFilePath] string source="")
         {
             var dir=System.IO.Path.GetDirectoryName(source);
             return System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir,"../../Resources/Atlas/"+name+".bytes"));
@@ -320,7 +320,7 @@ namespace Metropolis.Foundation.Tests
                     Assert.Greater(first.Position.X,RegionMap.Limit-20);
                     Assert.Less(first.Forward.X,0);
                 }
-                if(tick==284*30 || tick==291*30)
+                if(tick==294*30 || tick==301*30)
                 {
                     var junction=roads.JunctionNear(TrafficExample.TouqianEast,1);
                     bool visible=false;
@@ -330,8 +330,8 @@ namespace Metropolis.Foundation.Tests
                         var edge=roads.Edges[arc/2];
                         if((arc%2==0 ? edge.To : edge.From)!=junction) continue;
                         var from=(arc%2==0 ? edge.From : edge.To).Point;
-                        if(tick==284*30 && (from.X<=junction.Point.X || from.Y<=junction.Point.Y)) continue;
-                        visible|=flow.SignalAt(i)==(tick==284*30 ? SignalAspect.Yellow : SignalAspect.Left);
+                        if(tick==294*30 && (from.X<=junction.Point.X || from.Y<=junction.Point.Y)) continue;
+                        visible|=flow.SignalAt(i)==(tick==294*30 ? SignalAspect.Yellow : SignalAspect.Left);
                     }
                     Assert.IsTrue(visible,"Mac review must capture clearance and protected left turns");
                 }
@@ -379,7 +379,7 @@ namespace Metropolis.Foundation.Tests
             Assert.AreEqual(5,node.Degree);
             var mesh=new RoadGeometry(city.Terrain);
             mesh.Render(net,false);
-            Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b));
+            Assert.IsFalse(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b),"No keep-clear grid at a signal (article 173)");
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0x389776));
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0xe7463d));
             Assert.IsTrue(net.ToggleRoundabout(node));

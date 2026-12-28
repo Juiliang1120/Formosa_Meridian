@@ -46,7 +46,7 @@ namespace Metropolis.Foundation
                 yield return Capture(folder,"02b-fleet");
                 // Sample clearance and both queues before stopping demand at 330 s.
                 orbit.View=(centre+new Vector2(17,-12),65f,-53f,30f);
-                Run(1);
+                Run(11);
                 yield return Capture(folder,"02c-yellow");
                 orbit.View=(centre,92f,-12f,65f);
                 Run(7);
@@ -55,8 +55,12 @@ namespace Metropolis.Foundation
                 Run(8);
                 yield return Capture(folder,"02d-dual-queues");
                 orbit.View=(centre,118f,0f,75f);
-                Run(31);
+                Run(21);
                 yield return Capture(folder,"02e-signals");
+                // North bank, looking across the boulevard at the parking bays.
+                orbit.View=(new Vector2(471,146),68f,37f,72f);
+                Run(0);
+                yield return Capture(folder,"02f-parking");
                 ui.Handle("language");
                 TrafficView();
                 ui.RoadCommand("flowOff");
@@ -88,6 +92,26 @@ namespace Metropolis.Foundation
                 // Use the player tool so the road batch, shadows and traffic
                 // all rebuild together. Keep the west junction signalised.
                 ui.RoadCommand("road");
+                int funds=city.Roads.Funds;
+                ui.RoadCommand("road1");
+                roads.Point(new Vector3(440,0,564),4,true);
+                roads.Point(new Vector3(740,0,564),4,true);
+                roads.Cancel();
+                ui.RoadCommand("road0");
+                roads.Point(new Vector3(590,0,564),4,true);
+                roads.Point(new Vector3(590,0,427),4,true);
+                roads.Cancel();
+                flow.Synchronize();
+                var local=new System.Numerics.Vector2(590,564);
+                if(city.Roads.JunctionNear(local,1)?.HasStopSign!=true || flow.SignalCount!=14)
+                    throw new InvalidOperationException("Missing stop-controlled alley");
+                orbit.View=(new Vector2(590,556),65f,0f,64f);
+                Run(0);
+                yield return Capture(folder,"07a-alley-stop");
+                ui.RoadCommand("undo");
+                ui.RoadCommand("undo");
+                if(city.Roads.Funds!=funds || city.Roads.JunctionNear(local,1)!=null)
+                    throw new InvalidOperationException("Temporary alley not removed");
                 ui.RoadCommand("road2");
                 bool angle=roads.Angle;
                 if(angle) ui.RoadCommand("angle");
