@@ -2,6 +2,7 @@
 
 |項目|現況|
 |---|---|
+|正式名稱|《島嶼經緯》Formosa Meridian。Unity 選單與產品名稱為 Formosa Meridian，程式識別名稱為 `FormosaMeridian`。|
 |Current Phase|03 交通模擬，最終驗收進行中。待 Unity 與 Mac 複驗及使用者核准|
 |臺灣道路|[條文對照、路口及停車彎預覽](TAIWAN_ROADS.md)。核心 198/198，23 組交通重播 5,572 趟全數抵達，639 組路口鋪面檢查通過。待 Unity 及 Mac 22 張實機複驗。|
 |本輪試玩|Q 逆時針、E 順時針，修正近直線誤判。圓環移至道路。Build Mac Playtest 提供「測試功能」，一般版的交通只顯示統計，季節隨日曆自動變化。[Mac 截圖分享](../README.md#分享-mac-截圖)|
@@ -15,5 +16,5 @@
 |Follow-up|使用者確認主題警告與 Leak Detected 均已消失。原 13 筆配置來源未明，追蹤持續運作記憶體、滑鼠分項及介面縮放，見[複驗結果](phases/01.md#複驗結果)。Phase 00 尚有獨立視覺項目|
 |Known Issues|參閱 [已知限制](KNOWN_ISSUES.md)|
 |Latest Benchmark|[一般](../results/baseline.json) 與 [壓力](../results/stress/baseline.json) 均為 Linux A-CLR。M4 基準及待驗證項目見[階段報告](phases/00.md)|
-|Latest Git Checkpoint|以 `git log -1 -- Assets/Metropolis` 查詢目前版本|
+|Latest Git Checkpoint|以 `git log -1 -- Assets/FormosaMeridian` 查詢目前版本|
 |Next Allowed Actions|核對 Phase 03 的 Edit Mode 結果、跨河橋選取、日夜光影與行道樹渲染、多車道停等、變道與動態車模切換，量測幀時間和記憶體。持續追蹤 Phase 02 視覺和操作項目|

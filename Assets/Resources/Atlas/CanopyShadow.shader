@@ -1,4 +1,4 @@
-Shader "Metropolis/CanopyShadow"
+Shader "Formosa Meridian/CanopyShadow"
 {
     SubShader
     {

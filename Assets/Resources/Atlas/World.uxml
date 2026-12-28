@@ -60,6 +60,7 @@
       <ui:VisualElement name="sheet" class="panel">
         <ui:VisualElement class="row">
           <ui:Label name="sheetTitle" class="title grow"/>
+          <ui:Label name="gameTitle" class="heading accent" picking-mode="Ignore"/>
           <ui:Button name="close" class="number square" text="×"/>
         </ui:VisualElement>
         <ui:VisualElement name="mapList">

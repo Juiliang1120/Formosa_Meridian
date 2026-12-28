@@ -1,6 +1,6 @@
 # 臺灣河川地圖 · 新竹頭前溪、臺北淡水河與基隆河大彎
 
-在 Unity 選 **Metropolis → Phase 03 → Build Mac Traffic**，開啟 `Builds/macOS/MetropolisTraffic.app`。預設從新竹・頭前溪進入。點左下角地名或「設定 → 切換地圖」，再點一張縮圖。按 Esc 或右上角 × 可取消。Editor 的 **Open Traffic** 從新竹・頭前溪開始，**Open Taipei** 從原有的基隆河大彎開始，兩者皆可切換。
+在 Unity 選 **Formosa Meridian → Phase 03 → Build Mac Traffic**，開啟 `Builds/macOS/Formosa Meridian.app`。預設從新竹・頭前溪進入。點左下角地名或「設定 → 切換地圖」，再點一張縮圖。按 Esc 或右上角 × 可取消。Editor 的 **Open Traffic** 從新竹・頭前溪開始，**Open Taipei** 從原有的基隆河大彎開始，兩者皆可切換。
 
 - **新竹・頭前溪** 的開場鏡頭朝北，右上為竹北，左下為新竹市。兩橋跨越西北至東南走向的河道。12 筆道路建造形成 14 段路、4 個聯外入口，餘額 $889,977。按 R 回到雙橋全景。
 - **臺北・淡水河** 的林蔭大道從市區向西過河，接到西側邊界。示範橋長 480 公尺，含引道。初始路網有 4 個聯外入口，餘額 $904,213。

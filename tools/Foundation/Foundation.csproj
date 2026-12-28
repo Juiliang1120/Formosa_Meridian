@@ -6,6 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/Metropolis/Core/*.cs"/>
+    <Compile Include="../../Assets/FormosaMeridian/Core/*.cs"/>
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-# Project Metropolis 開發規範
+# 《島嶼經緯》Formosa Meridian 開發規範
 
 每次開始先讀本檔、docs/PROJECT_STATUS.md 和任務相關文件，接著檢查 git status。沿用現有專案及使用者變更。程式、識別名稱及 commit message 使用英文，說明與報告使用繁體中文。
 

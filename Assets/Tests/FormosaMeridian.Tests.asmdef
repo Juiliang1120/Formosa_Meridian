@@ -1,0 +1,6 @@
+{
+  "name": "FormosaMeridian.Tests",
+  "references": ["FormosaMeridian.Benchmarks"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

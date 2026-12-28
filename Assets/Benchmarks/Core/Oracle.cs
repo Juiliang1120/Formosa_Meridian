@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     public static class Oracle
     {

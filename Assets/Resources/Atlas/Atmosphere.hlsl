@@ -1,5 +1,5 @@
-#ifndef METROPOLIS_ATMOSPHERE
-#define METROPOLIS_ATMOSPHERE
+#ifndef FORMOSA_MERIDIAN_ATMOSPHERE
+#define FORMOSA_MERIDIAN_ATMOSPHERE
 // Display-space palette shared by the district, traffic and terrain passes.
 float4 _AtlasSun; // xyz toward sun, w daylight fraction
 float4 _AtlasTwilight; // rgb horizon shared with camera, w golden light

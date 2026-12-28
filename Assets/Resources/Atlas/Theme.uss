@@ -95,6 +95,7 @@ Label { margin: 0; padding: 0; }
 #calendar { width: 96px; margin-left: 12px; }
 #hint { bottom: var(--inset); align-self: center; padding: var(--pad) 12px; }
 #shade { align-items: center; justify-content: center; background-color: rgba(7,16,26,.48); }
+#gameTitle { margin-right: var(--inset); }
 #sheet { position: relative; width: 608px; padding: 20px; background-color: var(--ink); }
 .setting { height: 56px; border-bottom-color: var(--edge); border-bottom-width: var(--line); }
 #world .level { width: 72px; -unity-text-align: middle-center; }

@@ -36,6 +36,6 @@
 
 ## 如何複驗
 
-圖片由遊戲道路網格在 Linux 離線繪製，Unity、Metal 的燈光、遠距標線閃爍和效能仍待實機確認。執行 **Metropolis → Phase 03 → Build and Review Mac**，確認 02f-parking、07a-alley-stop、07b-five-way、08-roundabout。自動檢查會先建造巷口再復原，核對預算後才改建五岔路口。
+圖片由遊戲道路網格在 Linux 離線繪製，Unity、Metal 的燈光、遠距標線閃爍和效能仍待實機確認。執行 **Formosa Meridian → Phase 03 → Build and Review Mac**，確認 02f-parking、07a-alley-stop、07b-five-way、08-roundabout。自動檢查會先建造巷口再復原，核對預算後才改建五岔路口。
 
 [測試命令與車流數據](phases/03.md#本輪測試) 中的 `--clearance` 會檢查固定路網，附加 `--skew` 可重播 350 個種子的混合路寬、偏角及曲線配置。對建造成功的路口與可改建的圓環，沿可用進出車道組合每約 15 cm 取車身九點，對照實際路面與安全島三角形。合計 639 種配置、18,553 條行車路徑、8,509,330 個車身姿態，未發現採樣點越界。此項抽樣與逐步檢查車身互撞的車流重播分開執行。

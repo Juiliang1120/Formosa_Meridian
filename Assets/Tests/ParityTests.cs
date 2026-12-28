@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace Metropolis.Tests
+namespace FormosaMeridian.Tests
 {
     public class ParityTests
     {

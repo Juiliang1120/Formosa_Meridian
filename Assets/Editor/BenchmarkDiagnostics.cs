@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Metropolis;
+using FormosaMeridian;
 using Unity.Collections;
 using UnityEditor;
 using UnityEditorInternal;
@@ -11,7 +11,7 @@ using UnityEngine.Profiling;
 // Short Editor-only capture. Each update owns and disposes its entire workload.
 internal sealed class BenchmarkDiagnostics
 {
-    const string Menu = "Metropolis/Run Editor Checks";
+    const string Menu = "Formosa Meridian/Run Editor Checks";
     const string Marker = "Phase00.Capture.";
     const int CaptureFrames = 8, Cycles = 20;
     static BenchmarkDiagnostics active;
@@ -59,7 +59,7 @@ internal sealed class BenchmarkDiagnostics
     readonly bool cpuArea = ProfilerDriver.IsAreaEnabled(ProfilerArea.CPU);
     readonly NativeLeakDetectionMode detection = NativeLeakDetection.Mode;
     readonly string prefix = Marker + Guid.NewGuid().ToString("N") + ".";
-    Metropolis.Input input;
+    FormosaMeridian.Input input;
     float[] expected;
     int step = -2;
     bool restoreProfiler;
@@ -110,7 +110,7 @@ internal sealed class BenchmarkDiagnostics
         try
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.DisplayCancelableProgressBar(
-                "Metropolis · Phase 00", step < CaptureFrames + 4 ? "Recording Jobs and ECS" :
+                "Formosa Meridian · Phase 00", step < CaptureFrames + 4 ? "Recording Jobs and ECS" :
                 $"Native resource checks  {report.releaseCycles} / {Cycles}",
                 (step + 2f) / (CaptureFrames + Cycles + 8)))
             {
@@ -214,7 +214,7 @@ internal sealed class BenchmarkDiagnostics
         var trace = new Trace { frame = frame, job = job };
         var timeline = new JobTimeline();
         var names = new Dictionary<int, string>();
-        string shortName = job + " ", qualifiedName = "Metropolis." + job;
+        string shortName = job + " ", qualifiedName = "FormosaMeridian." + job;
         for (int t = 1; ; t++)
         {
             using var view = ProfilerDriver.GetRawFrameDataView(frame, t);

@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     // Time only completed batches. Yield to Unity between slices without counting
     // the frame delay, warmup, correctness checks or exporting as simulation time.

@@ -7,7 +7,7 @@ using UnityEngine.Profiling;
 using Process = System.Diagnostics.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     public sealed class PlayerSoak : IDisposable
     {

@@ -1,6 +1,10 @@
-# Project Metropolis
+# 《島嶼經緯》Formosa Meridian
 
 以臺灣河川、城鎮與交通為主題的原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
+
+Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設定或切換地圖時，標題會隨介面語言顯示「島嶼經緯」或「Formosa Meridian」。程式碼與場景位於 `Assets/FormosaMeridian/`。
+
+更新前請儲存並關閉 Unity，讓程式、場景與對應的 `.meta` 一起更新。產品更名後，Unity 的測試輸出和截圖可能會寫入新的應用程式資料夾，原有檔案保留在原處。歷史驗收報告沿用當時名稱。
 
 ## 各階段驗收報告
 
@@ -25,16 +29,16 @@
 
 **[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[舊版車隊預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
 
-**Metropolis → Phase 03 → Build Mac Traffic** 將新竹・頭前溪、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/MetropolisTraffic.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
+**Formosa Meridian → Phase 03 → Build Mac Traffic** 將新竹・頭前溪、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/Formosa Meridian.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
 
 **[自動跨河橋與地景](docs/phases/03.md#自動跨河橋與地景)**　選任一道路，從陸地拉到對岸即可預覽橋長與總價。橋段按一般道路的 3 倍計價。[臺北離線預覽](docs/screenshots/phase03-bridge-river.jpg) · [頭前溪離線預覽](docs/screenshots/phase03-touqian.jpg)
 
 [Blender 車款預覽](docs/screenshots/phase03-blender.png) · [跨段停等預覽](docs/screenshots/phase03-queue-seam.png) · [可編輯原檔與匯出說明](ArtSource/README.md)。兩張預覽均為 Blender 離線渲染。
 
-1. 在 Unity 停止播放，選 **Metropolis → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
+1. 在 Unity 停止播放，選 **Formosa Meridian → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
 2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。「交通」只顯示入口、在途車輛、均速、排隊和抵達數。按 Q 畫面逆時針轉，E 順時針轉。成功編輯道路後會重新開始測試車流。
-3. **Build Mac Traffic** 為一般版，四季隨日曆改變。**Build Mac Playtest** 產生 `Builds/macOS/MetropolisTrafficTest.app`。測試版及 Editor 才有「測試功能」分頁，可調車流及預覽四季草地與樹色。「停發」讓車輛跑完行程，「自動」恢復日曆季節。
-4. **Metropolis → Phase 03 → Build and Review Mac** 會建置並啟動測試版，拍攝 22 張畫面，包含雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+3. **Build Mac Traffic** 為一般版，四季隨日曆改變。**Build Mac Playtest** 產生 `Builds/macOS/Formosa Meridian Playtest.app`。測試版及 Editor 才有「測試功能」分頁，可調車流及預覽四季草地與樹色。「停發」讓車輛跑完行程，「自動」恢復日曆季節。
+4. **Formosa Meridian → Phase 03 → Build and Review Mac** 會建置並啟動測試版，拍攝 22 張畫面，包含雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
 
 ### 分享 Mac 截圖
 
@@ -44,17 +48,17 @@
 
 ## Phase 02 · 頭前溪道路建造
 
-1. 用 Unity 6.0（6000.0.85f2）開啟專案，停止播放後選 **Metropolis → Phase 02 → Open Roads**，再按 **▶ Play**。場景為 `Assets/Metropolis/Scenes/Roads.unity`。
+1. 用 Unity 6.0（6000.0.85f2）開啟專案，停止播放後選 **Formosa Meridian → Phase 02 → Open Roads**，再按 **▶ Play**。場景為 `Assets/FormosaMeridian/Scenes/Roads.unity`。
 2. 點底部「道路」，在北岸空地試鋪直路，依序點起點和終點。曲線需在兩點間多點一次控制點。懸停縮圖一秒看詳細資料。預設從終點接續鋪路，按 Esc 結束接續。用「升級」替換單段，「拆除」移除單段。左下兩個彎箭頭依序為復原、重做。關閉工具後點道路查看該段資訊。
-3. **Metropolis → Phase 02 → Build and Review Mac** 會建置並啟動 `Builds/macOS/MetropolisRoads.app`，拍攝十一張遊戲畫面。操作、輸出位置和 EditMode 測試見[道路驗收流程](docs/phases/02.md)。第八至十一張涵蓋四種道路接縫、路段詳情、升級預覽與完工結果，另可查看離線網格對照圖（[續接](docs/screenshots/phase02-seams.png)｜[轉角](docs/screenshots/phase02-turns.png)）。
+3. **Formosa Meridian → Phase 02 → Build and Review Mac** 會建置並啟動 `Builds/macOS/Formosa Meridian Roads.app`，拍攝十一張遊戲畫面。操作、輸出位置和 EditMode 測試見[道路驗收流程](docs/phases/02.md)。第八至十一張涵蓋四種道路接縫、路段詳情、升級預覽與完工結果，另可查看離線網格對照圖（[續接](docs/screenshots/phase02-seams.png)｜[轉角](docs/screenshots/phase02-turns.png)）。
 
 ## Phase 01 · 頭前溪
 
-1. 先儲存變更並關閉 Unity。GitHub Desktop 選 `cities_skyline` 的 `main`，按 **Fetch origin → Pull origin**。從同一個資料夾用 Unity 6.0（6000.0.85f2）開啟。首次解析 Input System 若要求啟用並重開 Editor，選 Yes。
-2. 在 Mac 螢幕頂端選 **Metropolis → Phase 01 → Open World**，或雙擊 `Assets/Metropolis/Scenes/Touqian.unity`。確認左側是 Touqian，按 **▶ Play**，切到 **Game**。攝影機與地形在播放時才建立。不需再按 Prepare Benchmark。
+1. 先儲存變更並關閉 Unity。GitHub Desktop 選 `cities_skyline` 中包含這次更新的分支，按 **Fetch origin → Pull origin**。從同一個資料夾用 Unity 6.0（6000.0.85f2）開啟。首次解析 Input System 若要求啟用並重開 Editor，選 Yes。
+2. 在 Mac 螢幕頂端選 **Formosa Meridian → Phase 01 → Open World**，或雙擊 `Assets/FormosaMeridian/Scenes/Touqian.unity`。確認左側是 Touqian，按 **▶ Play**，切到 **Game**。攝影機與地形在播放時才建立。不需再按 Prepare Benchmark。
 3. 點一下 Game 取得焦點，游標放在地形上。Mac 觸控板**雙指滑動平移、張開放大、捏合縮小**，Option 拖曳旋轉。滑鼠可左鍵拖曳平移、滾輪縮放。點地面或水面再按 F 定位，空白鍵暫停，P 看效能，T 看字體，R 重設視角。切換場景前先停止播放。
 4. **Window → General → Test Runner → EditMode** 可執行 **Run All**。用 **Export Results** 匯出 XML。Phase 01 驗收時共 28 項，Phase 02 本次通過 77/77 項。
-5. 獨立版請選 **Metropolis → Phase 01 → Build Mac World**，輸出到 `Builds/macOS/MetropolisWorld.app`。詳見[完整操作、測試紀錄與追蹤項目](docs/phases/01.md)。
+5. 獨立版請選 **Formosa Meridian → Phase 01 → Build Mac World**，輸出到 `Builds/macOS/Formosa Meridian World.app`。詳見[完整操作、測試紀錄與追蹤項目](docs/phases/01.md)。
 
 ## Linux 雲端
 
@@ -78,15 +82,15 @@ bash tools/cloud.sh run runs/stress --stress
 
 首次完成一般 85 筆測試後，可在停止播放時執行以下兩項。詳見[排程、資源釋放及長時間穩定性](docs/PHASE00_CHECKS.md)。
 
-- Metropolis → Run Editor Checks 自動錄製 Worker 排程及反覆釋放測試，產生 `editor-checks.json`。
-- Metropolis → Run Mac Soak (15 min) 建置並啟動 `Builds/macOS/MetropolisSoak.app`，產生 `player-soak.json`。
+- Formosa Meridian → Run Editor Checks 自動錄製 Worker 排程及反覆釋放測試，產生 `editor-checks.json`。
+- Formosa Meridian → Run Mac Soak (15 min) 建置並啟動 `Builds/macOS/Formosa Meridian Soak.app`，產生 `player-soak.json`。
 
 ### 首次匯入與一般基準
 
 1. 透過 [Unity Hub](https://unity.com/download) 與 [版本封存](https://unity.com/releases/editor/archive) 安裝 Apple Silicon 版 6000.0.85f2、對應 Mac Build Support（使用 IL2CPP 時包含其模組）並啟用合法授權。從 App Store 安裝 Xcode，啟動完成元件安裝，用 `xcodebuild -version`、`xcrun --find clang`、`uname -m` 確認工具及 arm64。Instruments 和 Metal Debugger 隨 Xcode 提供。
 2. 用 Hub 開啟本專案根目錄。等待 Unity Package Manager 完成解析，檢查 Console、相依版本及產生的 Packages/packages-lock.json。若解析失敗保留錯誤，勿自行升版。確認 Burst Compilation 開啟，啟用 Jobs 安全檢查及 Native Leak Detection。
-3. 在 Test Runner 執行 EditMode 的 Metropolis.Tests，五種模式的比對加上三項診斷與兩項 Worker 重疊測試，預期十項均通過。用 Burst Inspector 查 Serial、ParallelBurst、Chunks 的編譯輸出，並用 Profiler Timeline 檢查工作執行緒、同步、配置和編譯事件。另做關閉 Burst 的負向檢查，B、D、E 應回報失敗，再開回 Burst。
-4. 在 Build Profiles 選擇 macOS、Apple Silicon。先停止播放（暫停仍屬播放模式），執行 Metropolis → Prepare Benchmark。若提示儲存 Untitled，請選擇尚未使用的檔名，例如 `Assets/Starter.unity`。取消存檔會中止準備或建置。此步驟會產生 Assets/Phase00 下的 URP、Panel 和 Benchmark.unity，設定 Metal。檢查 Graphics 與 Quality 的管線和實際架構。準備完成會回到原本的場景。請在 Project 雙擊 `Assets/Phase00/Benchmark.unity`，確認 Hierarchy 顯示 Benchmark 後再按 Play。每次執行均在畫面所示的 Application.persistentDataPath/Benchmarks 子目錄輸出兩個檔案。確認完成 85 筆且 Console 無錯誤。
-5. 停止播放後，執行 Metropolis → Build Mac Benchmark。用 `file Builds/macOS/Metropolis.app/Contents/MacOS/*` 及 `lipo -archs` 檢查主執行檔為 arm64，再在 M4 原生啟動並確認 Metal、記憶體、功耗、長時間熱壓力及介面。分開保存 Editor 與非 Development Player 結果。對每一份完整匯出執行 `python3 tools/compare.py 路徑/baseline.json > comparison.csv`。完成後審查 Unity 產生的設定、鎖檔及 .meta，另建本機 checkpoint。
+3. 在 Test Runner 執行 EditMode 的 FormosaMeridian.Tests，五種模式的比對加上三項診斷與兩項 Worker 重疊測試，預期十項均通過。用 Burst Inspector 查 Serial、ParallelBurst、Chunks 的編譯輸出，並用 Profiler Timeline 檢查工作執行緒、同步、配置和編譯事件。另做關閉 Burst 的負向檢查，B、D、E 應回報失敗，再開回 Burst。
+4. 在 Build Profiles 選擇 macOS、Apple Silicon。先停止播放（暫停仍屬播放模式），執行 Formosa Meridian → Prepare Benchmark。若提示儲存 Untitled，請選擇尚未使用的檔名，例如 `Assets/Starter.unity`。取消存檔會中止準備或建置。此步驟會產生 Assets/Phase00 下的 URP、Panel 和 Benchmark.unity，設定 Metal。檢查 Graphics 與 Quality 的管線和實際架構。準備完成會回到原本的場景。請在 Project 雙擊 `Assets/Phase00/Benchmark.unity`，確認 Hierarchy 顯示 Benchmark 後再按 Play。每次執行均在畫面所示的 Application.persistentDataPath/Benchmarks 子目錄輸出兩個檔案。確認完成 85 筆且 Console 無錯誤。
+5. 停止播放後，執行 Formosa Meridian → Build Mac Benchmark。用 `file "Builds/macOS/Formosa Meridian Benchmark.app"/Contents/MacOS/*` 及 `lipo -archs` 檢查主執行檔為 arm64，再在 M4 原生啟動並確認 Metal、記憶體、功耗、長時間熱壓力及介面。分開保存 Editor 與非 Development Player 結果。對每一份完整匯出執行 `python3 tools/compare.py 路徑/baseline.json > comparison.csv`。完成後審查 Unity 產生的設定、鎖檔及 .meta，另建本機 checkpoint。
 
 詳見 [測試定義](docs/BENCHMARKS.md)、[限制](docs/KNOWN_ISSUES.md) 和 [架構](docs/ARCHITECTURE.md)。

@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using Metropolis;
+using FormosaMeridian;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -14,10 +14,10 @@ public static class BenchmarkSetup
 {
     const string Folder = "Assets/Phase00";
     const string ScenePath = Folder + "/Benchmark.unity";
-    const string PrepareMenu = "Metropolis/Prepare Benchmark";
-    const string BuildMenu = "Metropolis/Build Mac Benchmark";
+    const string PrepareMenu = "Formosa Meridian/Prepare Benchmark";
+    const string BuildMenu = "Formosa Meridian/Build Mac Benchmark";
 
-    const string SoakMenu = "Metropolis/Run Mac Soak (15 min)";
+    const string SoakMenu = "Formosa Meridian/Run Mac Soak (15 min)";
 
     [MenuItem(SoakMenu, true)]
     [MenuItem(PrepareMenu, true)]
@@ -126,10 +126,10 @@ public static class BenchmarkSetup
         Directory.CreateDirectory(outputFolder);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes = new[] { ScenePath },
-            locationPathName = outputFolder + (soak ? "/MetropolisSoak.app" : "/Metropolis.app"),
+            locationPathName = outputFolder + (soak ? "/Formosa Meridian Soak.app" : "/Formosa Meridian Benchmark.app"),
             target = BuildTarget.StandaloneOSX,
             options = soak ? BuildOptions.AutoRunPlayer : BuildOptions.None,
-            extraScriptingDefines = soak ? new[] { "METROPOLIS_SOAK" } : Array.Empty<string>()
+            extraScriptingDefines = soak ? new[] { "FORMOSA_MERIDIAN_SOAK" } : Array.Empty<string>()
         });
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException(report.summary.result.ToString());

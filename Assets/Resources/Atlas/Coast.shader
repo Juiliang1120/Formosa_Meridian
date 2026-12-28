@@ -1,4 +1,4 @@
-Shader "Metropolis/Coast"
+Shader "Formosa Meridian/Coast"
 {
     SubShader
     {
