@@ -70,6 +70,18 @@ static class RoadClearance
             CheckBoth(net,V.Zero,true);
         }
 
+        // A fifth alley branching from the crossing of an avenue and an alley.
+        // Include a 30 degree angle snap and the tight end of the available fan.
+        foreach(int degrees in new[]{18,30,34,60})
+        {
+            var net=new RoadNetwork((x,y)=>10);
+            Add(net,-110*V.UnitX,110*V.UnitX,RoadKind.Avenue);
+            Add(net,-59*V.UnitY,59*V.UnitY,RoadKind.Alley);
+            float a=degrees*MathF.PI/180;
+            Add(net,V.Zero,83.5f*new V(MathF.Sin(a),-MathF.Cos(a)),RoadKind.Alley);
+            CheckBoth(net,V.Zero,false);
+        }
+
         // Construction may reject an arm or a conversion. Test every accepted layout.
         if(skew)
         for(int seed=1;seed<=350;seed++)

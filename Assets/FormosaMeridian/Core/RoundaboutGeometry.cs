@@ -7,18 +7,22 @@ namespace FormosaMeridian.Foundation
     {
         // Radial fillets join the ends of two ribbons to a concentric arc.
         // Use the same samples for the asphalt, sidewalk and edge markings.
-        readonly struct CircleCurb
+        readonly struct JunctionCorner
         {
             readonly RoadMouth a,b;
             readonly V centre;
             readonly float radius,blend;
             public readonly int Steps;
-            public CircleCurb(RoadNode node,RoadMouth a,RoadMouth b)
+            public JunctionCorner(RoadNode node,RoadMouth a,RoadMouth b)
             {
                 this=default;
-                if(node.CircleSetback==0) return;
                 this.a=a; this.b=b;
                 centre=node.Point;
+                if(node.CircleSetback==0)
+                {
+                    Steps=a.Steps(b,centre);
+                    return;
+                }
                 radius=node.OuterCurb;
                 float length=Gap(a.Side(Curb)-centre,b.Side(-Curb)-centre)*radius;
                 Steps=Math.Max(12,(int)MathF.Ceiling(length/1.25f)+8);
@@ -31,6 +35,7 @@ namespace FormosaMeridian.Foundation
             }
             public V At(float side,float t)
             {
+                if(radius==0) return a.Corner(b,centre,side,t);
                 if(t>=1) return b.Side(-side);
                 V p=a.Side(side)-centre,q=b.Side(-side)-centre;
                 float u=Math.Min(t,1-t)/blend;

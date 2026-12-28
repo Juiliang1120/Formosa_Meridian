@@ -23,6 +23,9 @@ namespace FormosaMeridian.Foundation
 
         public bool TryRoad(RoadNetwork network,bool drawing,out RoadPath road,out V hit,out V tangent)
         {
+            // A point on the junction itself belongs to the existing node,
+            // even when zoomed in so far that its centre is many pixels away.
+            if(network.PickJunction(raw,level,out road,out hit,out tangent)) return true;
             // Outside the small node zone prefer the centreline under the cursor.
             road=network.Nearest(raw,radius,out hit,out tangent);
             if(road!=null && !Close(hit,drawing?level:road.Level,.7f))

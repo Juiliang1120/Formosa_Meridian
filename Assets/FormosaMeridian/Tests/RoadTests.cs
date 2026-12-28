@@ -831,6 +831,69 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.AreEqual(border,Border(11));
         }
 
+        [TestCase(34,false)]
+        [TestCase(34,true)]
+        [TestCase(30,false)]
+        [TestCase(30,true)]
+        public void FifthAlleyUsesTheWholeIntersectionAtCloseZoom(int degrees,bool reverse)
+        {
+            var g=Flat();
+            var centre=new V(200,230);
+            Add(g,RoadKind.Avenue,centre-110*V.UnitX,centre+110*V.UnitX);
+            Add(g,RoadKind.Alley,centre-59*V.UnitY,centre+59*V.UnitY);
+            float angle=degrees*MathF.PI/180;
+            V end=centre+83.5f*new V(MathF.Sin(angle),-MathF.Cos(angle));
+            var path=new RoadPath();
+            // At five pixels per metre the cursor is well outside the old
+            // seven-pixel node target but still on the intersection pavement.
+            foreach(V delta in new[]{new V(0,-4),new V(4,-3),new V(-7,2),new V(1,12)})
+            {
+                V raw=centre+delta;
+                var pointer=new RoadPointer(raw,2.2f,0,(p,h)=>V.Distance(raw,p)*5);
+                V join=pointer.Resolve(g,reverse ? end : (V?)null,V.UnitX,false,true,false,true,false,
+                    out _,out _,out bool snapped);
+                Assert.IsTrue(snapped);
+                Assert.AreEqual(centre,join);
+                path.Trace(reverse ? end : join,null,reverse ? join : end,RoadKind.Alley,0);
+                Assert.AreEqual(RoadError.None,g.Check(path));
+            }
+            int funds=g.Funds;
+            Assert.AreEqual(RoadError.None,g.Build(path));
+            Assert.AreEqual(5,g.JunctionNear(centre,1).Degree);
+            Assert.AreEqual(5,g.Edges.Count);
+            Assert.AreEqual(funds-path.Cost,g.Funds);
+            Assert.IsTrue(g.Undo());
+            Assert.AreEqual(4,g.JunctionNear(centre,1).Degree);
+            Assert.AreEqual(funds,g.Funds);
+            Assert.IsTrue(g.Redo());
+            Assert.AreEqual(5,g.JunctionNear(centre,1).Degree);
+        }
+
+        [Test]
+        public void JunctionTargetRespectsCurbsSnappingAndActualConflicts()
+        {
+            var g=Flat();
+            Add(g,RoadKind.Avenue,-110*V.UnitX,110*V.UnitX);
+            Add(g,RoadKind.Alley,-59*V.UnitY,59*V.UnitY);
+            V Resolve(V raw,bool snap=true,bool control=false,int level=0) =>
+                new RoadPointer(raw,2,level,(p,h)=>5*V.Distance(p,raw)).Resolve(g,null,V.UnitX,
+                    control,snap,false,false,false,out _,out _,out _);
+            V offAxis=new V(4,-3);
+            Assert.AreEqual(offAxis,Resolve(offAxis,false));
+            Assert.AreEqual(offAxis,Resolve(offAxis,true,true));
+            Assert.AreEqual(offAxis,Resolve(offAxis,level:9));
+            Assert.AreEqual(new V(0,21),Resolve(new V(1,21)));
+            Assert.AreEqual(new V(14,11),Resolve(new V(14,11)));
+            int funds=g.Funds;
+            var path=new RoadPath();
+            path.Trace(V.Zero,null,new V(0,48),RoadKind.Alley,0);
+            Assert.AreEqual(RoadError.Conflict,g.Build(path));
+            path.Trace(V.Zero,null,new V(2,48),RoadKind.Alley,0);
+            Assert.AreEqual(RoadError.Junction,g.Build(path));
+            Assert.AreEqual(funds,g.Funds);
+            Assert.AreEqual(4,g.Edges.Count);
+        }
+
         [Test]
         public void RoadSnapPrefersNearbyCentrelineAndUsesDeckHeight()
         {

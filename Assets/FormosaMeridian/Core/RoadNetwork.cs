@@ -277,6 +277,33 @@ namespace FormosaMeridian.Foundation
             return a+d*Math.Clamp(V.Dot(p-a,d)/Math.Max(.00000001f,d.LengthSquared()),0,1);
         }
 
+        readonly List<RoadMouth> pickMouths=new List<RoadMouth>();
+        internal bool PickJunction(V point,int level,out RoadPath road,out V hit,out V axis)
+        {
+            road=null; hit=point; axis=V.UnitX;
+            float best=float.MaxValue;
+            foreach(var node in nodes)
+            {
+                if(node.Level!=level || node.Degree<3) continue;
+                float d=V.DistanceSquared(point,node.Point);
+                if(d>=best || d>(MaxSetback+node.Radius)*(MaxSetback+node.Radius)) continue;
+                var links=incident[node];
+                float reach=0;
+                foreach(int i in links)
+                    reach=Math.Max(reach,edges[i].Trim(node)+edges[i].Path.Spec.Width*.5f);
+                if(d>reach*reach) continue;
+                RoadGeometry.CollectMouths(node,links,edges,pickMouths);
+                if(!RoadGeometry.ContainsJunction(node,pickMouths,point)) continue;
+                best=d;
+                hit=node.Point;
+                // Match the reference axis selected by Nearest at the node.
+                var edge=edges[links[links.Count-1]];
+                road=edge.Path;
+                axis=road.Tangent(edge.From==node ? edge.Start : edge.End);
+            }
+            return road!=null;
+        }
+
         public RoadPath Nearest(V p,float radius,out V hit,out V axis,bool preferNode=true)
         {
             float best=radius*radius;
@@ -464,12 +491,13 @@ namespace FormosaMeridian.Foundation
                         if (ax>.05f && ax<clearance*.55f || by>.05f && by<clearance*.55f)
                             return RoadError.Conflict;
                         float cos=V.Dot(V.Normalize(d),V.Normalize(f));
-                        if (ax<=.05f && by<=.05f)
-                        {
-                            if ((x<a.Length*.5f)==(y<b.Length*.5f)?cos>.85f:cos<-.85f)
-                                return RoadError.Conflict;
-                        }
-                        else if (Math.Abs(cos)>.85f) return RoadError.Conflict;
+                        bool bothEnds=ax<=.05f && by<=.05f;
+                        if(bothEnds && (x<a.Length*.5f)!=(y<b.Length*.5f)) cos=-cos;
+                        // For a new arm of an existing junction, JunctionsFit
+                        // checks the actual widths and available approach lengths.
+                        if((bothEnds ? cos : Math.Abs(cos))>.85f &&
+                            !(ax<=.05f && FindNode(a.At(x),a.Level)?.Degree>=3))
+                            return RoadError.Conflict;
                         contacts.Add((b,y));
                     }
                     output.Add(x);
@@ -483,7 +511,8 @@ namespace FormosaMeridian.Foundation
                     V p=a.At(a.Length*i), q=b.At(b.Length*j);
                     if (V.DistanceSquared(p,q)>.0025f) continue;
                     if (a.Level!=b.Level) return RoadError.Level;
-                    if (V.Dot(a.Tangent(i*a.Length),b.Tangent(j*b.Length))*(i==j?1:-1)>.85f)
+                    if (V.Dot(a.Tangent(i*a.Length),b.Tangent(j*b.Length))*(i==j?1:-1)>.85f &&
+                        !(FindNode(p,a.Level)?.Degree>=3))
                         return RoadError.Conflict;
                     joined=true;
                 }

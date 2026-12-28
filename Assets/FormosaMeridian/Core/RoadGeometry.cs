@@ -430,15 +430,55 @@ namespace FormosaMeridian.Foundation
             Face(k,k+1,k+2); Face(k,k+2,k+3);
         }
 
+        internal static void CollectMouths(RoadNode node,List<int> indices,IReadOnlyList<RoadEdge> edges,List<RoadMouth> mouths)
+        {
+            mouths.Clear();
+            foreach(int index in indices)
+            {
+                var edge=edges[index];
+                mouths.Add(new RoadMouth(edge.Outgoing(node),node.Point,edge.Trim(node),index));
+            }
+            mouths.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
+        }
+
+        // Test the same fan as Junction, up to the curb but excluding the
+        // sidewalks. Include the island when connecting another approach.
+        internal static bool ContainsJunction(RoadNode node,List<RoadMouth> mouths,V point)
+        {
+            for(int i=0;i<mouths.Count;i++)
+            {
+                var a=mouths[i];
+                var b=mouths[(i+1)%mouths.Count];
+                V last=a.Side(Curb);
+                if(Inside(a.Side(-Curb),last)) return true;
+                var arc=new JunctionCorner(node,a,b);
+                int steps=arc.Steps;
+                for(int k=1;k<=steps;k++)
+                {
+                    float t=k/(float)steps;
+                    V next=arc.At(Curb,t);
+                    if(Inside(last,next)) return true;
+                    last=next;
+                }
+            }
+            return false;
+
+            bool Inside(V a,V b)
+            {
+                static float Cross(V u,V v) => u.X*v.Y-u.Y*v.X;
+                V p=point-node.Point;
+                return Cross(a-node.Point,p)>=-.0001f && Cross(p,b-node.Point)>=-.0001f &&
+                    Cross(b-a,point-a)>=-.0001f;
+            }
+        }
+
         // Sort outgoing arms around the node. Bridge adjacent curbs only,
         // leaving the mouth of every road clear for the zebra crossing.
         readonly List<RoadMouth> arms=new List<RoadMouth>();
         void Junction(RoadNode node,List<int> indices,IReadOnlyList<RoadEdge> edges)
         {
             level=node.Level;
-            arms.Clear();
-            foreach(int index in indices) arms.Add(new RoadMouth(edges[index].Outgoing(node),node.Point,edges[index].Trim(node),index));
-            arms.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
+            CollectMouths(node,indices,edges,arms);
             if(node.CircleRadius>0) Roundabout(node);
             else if(node.Degree>=3) JunctionMarkings(node,edges);
             float radius=node.Radius+4;
@@ -453,13 +493,12 @@ namespace FormosaMeridian.Foundation
                 for(int j=0;j<across;j++)
                     Fill(node,rings,a.Side(Curb*(2f*j/across-1)),a.Side(Curb*(2f*(j+1)/across-1)));
                 V outer=a.Side(1),inner=a.Side(Curb),edge=a.Side(RoadSpec.EdgeStripe);
-                var arc=new CircleCurb(node,a,b);
-                int steps=arc.Steps>0 ? arc.Steps : a.Steps(b,node.Point);
+                var arc=new JunctionCorner(node,a,b);
+                int steps=arc.Steps;
                 for(int k=1;k<=steps;k++)
                 {
                     float t=k/(float)steps;
-                    V Corner(float side) => arc.Steps>0 ? arc.At(side,t) : a.Corner(b,node.Point,side,t);
-                    V next=Corner(1),curb=Corner(Curb),paint=Corner(RoadSpec.EdgeStripe);
+                    V next=arc.At(1,t),curb=arc.At(Curb,t),paint=arc.At(RoadSpec.EdgeStripe,t);
                     Fill(node,rings,inner,curb);
                     CornerWalk(inner,outer,curb,next,node.Level);
                     if(node.Degree>=3 && (node.HasStopSign || a.Kind!=RoadKind.Alley && b.Kind!=RoadKind.Alley))
