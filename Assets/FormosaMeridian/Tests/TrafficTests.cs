@@ -572,12 +572,14 @@ namespace FormosaMeridian.Foundation.Tests
                 float a=2*System.MathF.PI*i/count;
                 var d=new V(System.MathF.Cos(a),System.MathF.Sin(a));
                 Add(net,V.Zero,180*d,RoadKind.Avenue);
-                if(i==4) Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
+                if(i==3) Assert.IsTrue(net.ToggleRoundabout(net.JunctionNear(V.Zero,1)));
             }
             var flow=Manual(net);
             var centre=net.RoundaboutAt(V.Zero);
             Assert.IsNotNull(centre);
             Assert.AreEqual(count,centre.Degree);
+            Assert.AreEqual(count,net.Paths.Count);
+            Assert.Greater(centre.CircleSetback,centre.CircleRadius);
             Assert.AreEqual(2,centre.CircleLanes);
             Assert.AreEqual(0,flow.SignalCount);
             Assert.AreSame(centre,net.RoundaboutAt(centre.CircleRadius*V.UnitX));

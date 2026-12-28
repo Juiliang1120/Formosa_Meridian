@@ -20,7 +20,7 @@
       <ui:Button name="road1" class="option thumbnail"><ui:VisualElement name="road1Art" picking-mode="Ignore" class="art"/><ui:Label name="road1Caption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="road2" class="option thumbnail"><ui:VisualElement name="road2Art" picking-mode="Ignore" class="art"/><ui:Label name="road2Caption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="road3" class="option thumbnail"><ui:VisualElement name="road3Art" picking-mode="Ignore" class="art"/><ui:Label name="road3Caption" picking-mode="Ignore" /></ui:Button>
-      <ui:Button name="roundabout"/>
+      <ui:Button name="roundabout" class="option thumbnail"><ui:VisualElement name="roundaboutArt" picking-mode="Ignore" class="art"/><ui:Label name="roundaboutCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="straight" class="option"><ui:VisualElement name="straightArt" picking-mode="Ignore" class="art"/><ui:Label name="straightCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="curve" class="option"><ui:VisualElement name="curveArt" picking-mode="Ignore" class="art"/><ui:Label name="curveCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="chain" class="option"><ui:VisualElement name="chainArt" picking-mode="Ignore" class="art"/><ui:Label name="chainCaption" picking-mode="Ignore" /></ui:Button>

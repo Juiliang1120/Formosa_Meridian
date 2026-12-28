@@ -13,7 +13,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 

@@ -211,7 +211,11 @@ namespace FormosaMeridian.Foundation.Tests
             AtlasHud.ConfigureTestTools(dock,false);
             foreach(var id in new[]{"testTools","testTray","flowHeavy","seasonPreview","season3"})
                 Assert.IsNull(dock.Q(id),id);
-            Assert.IsNotNull(dock.Q("roadTray").Q<Button>("roundabout"));
+            var circle=dock.Q("roadTray").Q<Button>("roundabout");
+            Assert.IsTrue(circle.ClassListContains("thumbnail"));
+            Assert.IsNotNull(circle.Q<Label>("roundaboutCaption"));
+            Assert.IsTrue(circle.Q("roundaboutArt").ClassListContains("art"));
+            Assert.IsNotNull(Resources.Load<Texture2D>("RoadIcons/roundabout"));
             Assert.IsNull(dock.Q("trafficTray").Q<Button>("roundabout"));
             Assert.IsNotNull(dock.Q<Label>("seasonName"));
             foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})

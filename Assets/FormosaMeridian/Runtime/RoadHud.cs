@@ -127,7 +127,7 @@ namespace FormosaMeridian.Foundation
             root.Q("balance").tooltip=L("Road budget","道路預算");
             labels["keys"].text+=L("\nRoads: click start, optional bend, then end. Esc steps back.",
                 "\n道路：點起點、曲線控制點（直線略過）、終點。Esc 退一步。");
-            Tool("roundabout","Roundabout","圓環");
+            Text("roundaboutCaption","Roundabout","圓環");
             tools["roundabout"].tooltip=L("Click a junction to convert or restore it","點選路口改建或還原圓環");
             if(TestTools) LocalizeTests();
             if(flow!=null) LocalizeTraffic();

@@ -453,11 +453,13 @@ namespace FormosaMeridian.Foundation
                 for(int j=0;j<across;j++)
                     Fill(node,rings,a.Side(Curb*(2f*j/across-1)),a.Side(Curb*(2f*(j+1)/across-1)));
                 V outer=a.Side(1),inner=a.Side(Curb),edge=a.Side(RoadSpec.EdgeStripe);
-                int steps=a.Steps(b,node.Point);
+                var arc=new CircleCurb(node,a,b);
+                int steps=arc.Steps>0 ? arc.Steps : a.Steps(b,node.Point);
                 for(int k=1;k<=steps;k++)
                 {
                     float t=k/(float)steps;
-                    V next=a.Corner(b,node.Point,1,t),curb=a.Corner(b,node.Point,Curb,t),paint=a.Corner(b,node.Point,RoadSpec.EdgeStripe,t);
+                    V Corner(float side) => arc.Steps>0 ? arc.At(side,t) : a.Corner(b,node.Point,side,t);
+                    V next=Corner(1),curb=Corner(Curb),paint=Corner(RoadSpec.EdgeStripe);
                     Fill(node,rings,inner,curb);
                     CornerWalk(inner,outer,curb,next,node.Level);
                     if(node.Degree>=3 && (node.HasStopSign || a.Kind!=RoadKind.Alley && b.Kind!=RoadKind.Alley))

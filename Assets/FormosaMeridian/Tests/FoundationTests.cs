@@ -366,14 +366,16 @@ namespace FormosaMeridian.Foundation.Tests
             }
         }
 
-        [Test]
-        public void TouqianEastAcceptsASecondEastboundArmAndRoundabout()
+        [TestCase(97,RoadKind.Avenue)]
+        [TestCase(155,RoadKind.Avenue)]
+        [TestCase(97,RoadKind.Boulevard)]
+        public void TouqianEastAcceptsASecondEastboundArmAndRoundabout(int y,RoadKind kind)
         {
             var city=new CityAtlas(name=>SurveyBytes(name)).Open(CityMap.Touqian);
             var net=city.Roads;
             var p=new RoadPath();
             var centre=TrafficExample.TouqianEast;
-            p.Trace(centre,null,new V(842,97),RoadKind.Avenue,0);
+            p.Trace(centre,null,new V(842,y),kind,0);
             Assert.AreEqual(RoadError.None,net.Build(p));
             var node=net.JunctionNear(centre,1);
             Assert.AreEqual(5,node.Degree);
@@ -382,11 +384,30 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsFalse(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b),"No keep-clear grid at a signal (article 173)");
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0x389776));
             Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0xe7463d));
+            int edges=net.Edges.Count,paths=net.Paths.Count;
             Assert.IsTrue(net.ToggleRoundabout(node));
+            Assert.AreEqual(paths,net.Paths.Count);
+            Assert.AreEqual(edges,net.Edges.Count);
             Assert.AreEqual(2,node.CircleLanes);
+            Assert.Greater(node.CircleRadius,17.75f);
+            Assert.That(node.CircleSetback-node.CircleRadius,Is.InRange(5f,10f));
             mesh.Render(net,false);
             Assert.IsFalse(mesh.Vertices.Exists(v=>v.Rgb==0xffc44b));
+            // The five crossings should all begin just outside the same ring.
+            foreach(var edge in net.Edges)
+            {
+                if(edge.From!=node && edge.To!=node) continue;
+                float start=edge.From==node ? edge.Start : edge.End;
+                float sign=edge.From==node ? 1 : -1;
+                float station=start+sign*(node.CircleSetback+.5f);
+                V direction=edge.Path.Tangent(station)*sign;
+                V side=new V(-direction.Y,direction.X);
+                V corner=edge.Path.At(station)+side*(edge.Path.Spec.Width*.37f);
+                Assert.IsTrue(mesh.Vertices.Exists(v=>v.Rgb==0x389776 && V.Distance(corner,v.Point)<.2f),
+                    "Missing crossing at "+corner);
+            }
             Assert.IsTrue(net.ToggleRoundabout(net.RoundaboutAt(centre)));
+            Assert.AreEqual(0,node.CircleSetback);
             city.Traffic.Synchronize();
             Assert.AreEqual(15,city.Traffic.SignalCount);
         }

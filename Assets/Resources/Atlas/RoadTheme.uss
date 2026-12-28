@@ -121,8 +121,6 @@
 }
 #world #dock #testTray Button { width: 64px; height: 28px; }
 #world #dock #testTools { width: 80px; color: #9be0fc; }
-#world #dock #roundabout { width: 84px; height: 44px; background-color: rgba(153,217,246,.09); }
-#world #dock #roundabout.chosen { background-color: rgba(153,217,246,.28); }
 #world.compact #dock .category { width: 46px; }
 #testSeasonTitle { margin-left: 16px; margin-right: 8px; }
 #testFlowTitle { margin-right: 8px; }

@@ -8,7 +8,7 @@ namespace FormosaMeridian.Foundation
     {
         // Store positions, not transient graph node IDs. A splice that removes a
         // junction drops its island; undo restores the previous set.
-        const float MaxSpace=20, Shoulder=2.25f;
+        const float Shoulder=2.25f, MaxSetback=80, Entrance=8;
         V[] circles=Array.Empty<V>();
         public int RoundaboutCount => circles.Length;
 
@@ -27,25 +27,31 @@ namespace FormosaMeridian.Foundation
             return best;
         }
 
-        // Only convert junctions where the existing pavement can contain the
-        // circulating lanes. Measure the actual curb, including T backs.
-        public float RoundaboutRadius(RoadNode node)
+        public float RoundaboutRadius(RoadNode node) => FitCircle(node,out _);
+
+        float FitCircle(RoadNode node,out float setback)
         {
+            setback=0;
             if(node==null || node.Level!=0 || node.Degree<3 ||
                 !incident.TryGetValue(node,out var links)) return 0;
             var mouths=new List<RoadMouth>(links.Count);
             V p=node.Point;
+            if(node.Degree>=5 && FitOuterCurb(node,links,mouths,out setback))
+                return setback-Entrance;
+
+            // Retain compact islands for short or constrained junctions.
+            mouths.Clear();
             foreach(int i in links)
             {
                 RoadEdge edge=edges[i];
-                if(edge.Length-edge.Trim(edge.From)-edge.Trim(edge.To)<15) return 0;
-                var m=new RoadMouth(edge.Outgoing(node),p,edge.Trim(node));
+                if(edge.Length-edge.BaseTrim(edge.From)-edge.BaseTrim(edge.To)<15) return 0;
+                var m=new RoadMouth(edge.Outgoing(node),p,edge.BaseTrim(node));
                 if(m.Half<8 || V.Dot(m.Direction,V.Normalize(m.End-p))<.97f) return 0;
                 mouths.Add(m);
             }
             mouths.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
             // Wider fans need room between neighbouring entry and exit paths.
-            float space=node.Degree>=5 ? MaxSpace : 14;
+            float space=node.Degree>=5 ? 20 : 14;
             for(int i=0;i<mouths.Count;i++)
             {
                 var a=mouths[i];
@@ -63,15 +69,88 @@ namespace FormosaMeridian.Foundation
             return space>=5.8f ? space-Shoulder : 0;
         }
 
+        // Find the smallest common mouth radius that separates the actual
+        // sidewalks, including on skew and mixed-width approaches.
+        bool FitOuterCurb(RoadNode node,List<int> links,List<RoadMouth> mouths,out float setback)
+        {
+            setback=0;
+            V centre=node.Point;
+            float limit=Math.Min(MaxSetback,RegionMap.Limit-Math.Max(Math.Abs(centre.X),Math.Abs(centre.Y))-6);
+            foreach(int index in links)
+            {
+                var edge=edges[index];
+                if(edge.Path.Kind==RoadKind.Alley) return false;
+                limit=Math.Min(limit,Math.Min(edge.Length*.45f,edge.Length-15-edge.BaseTrim(edge.From==node ? edge.To : edge.From)));
+            }
+            for(int distance=26;distance<=limit;distance+=2)
+            {
+                mouths.Clear();
+                foreach(int index in links)
+                {
+                    var leg=edges[index].Outgoing(node);
+                    var arm=new RoadMouth(leg,centre,distance);
+                    float end=leg.Start+Math.Sign(leg.End-leg.Start)*(distance+4);
+                    if(leg.Path.BridgeLength(Math.Min(leg.Start,end),Math.Max(leg.Start,end))>0 ||
+                        V.Dot(arm.Direction,V.Normalize(arm.End-centre))<.97f) return false;
+                    mouths.Add(arm);
+                }
+                mouths.Sort((a,b)=>a.Angle.CompareTo(b.Angle));
+                bool clear=true;
+                for(int i=0;i<mouths.Count;i++)
+                {
+                    var a=mouths[i];
+                    var b=mouths[(i+1)%mouths.Count];
+                    float gap=b.Angle-a.Angle+(i==mouths.Count-1 ? 2*MathF.PI : 0);
+                    if(gap>=MathF.PI) continue;
+                    V u=a.Side(1)-centre,v=b.Side(-1)-centre;
+                    if(u.X*v.Y-u.Y*v.X<distance*2) { clear=false; break; }
+                }
+                if(!clear) continue;
+                // Avoid spilling into a separate surface street or water.
+                foreach(var road in paths)
+                {
+                    float r=distance+road.Spec.Width*.5f+3;
+                    if(road.Level!=0 || V.DistanceSquared(centre,V.Clamp(centre,road.Min,road.Max))>r*r) continue;
+                    bool approach=false;
+                    foreach(int i in links)
+                        if(edges[i].Path==road) { approach=true; break; }
+                    if(approach) continue;
+                    for(int j=1;j<road.Points.Count;j++)
+                        if(V.DistanceSquared(centre,Project(centre,road.Points[j-1],road.Points[j]))<r*r) return false;
+                }
+                for(int j=0;j<distance;j++)
+                {
+                    float angle=2*MathF.PI*j/distance;
+                    V p=centre+new V(MathF.Cos(angle),MathF.Sin(angle))*distance;
+                    if(height(p.X,p.Y)<=0) return false;
+                }
+                setback=distance;
+                return true;
+            }
+            return false;
+        }
+
+        void IncludeCircleBounds()
+        {
+            foreach(var p in circles)
+            {
+                var node=FindNode(p,0);
+                if(node==null || node.CircleSetback==0 || !Affected(p,p,MaxSetback+8)) continue;
+                V margin=new V(node.CircleSetback+10);
+                ChangeMin=V.Min(ChangeMin,p-margin);
+                ChangeMax=V.Max(ChangeMax,p+margin);
+            }
+        }
+
         public RoadNode RoundaboutAt(V point)
         {
             // Give the island and both lanes priority over the underlying
             // road centrelines. Beyond the rim a click still picks the arm.
             foreach(var p in circles)
             {
-                if(V.DistanceSquared(p,point)>MaxSpace*MaxSpace) continue;
+                if(V.DistanceSquared(p,point)>MaxSetback*MaxSetback) continue;
                 var node=FindNode(p,0);
-                float radius=node.CircleRadius+Shoulder;
+                float radius=node.OuterCurb;
                 if(V.DistanceSquared(point,p)<=radius*radius) return node;
             }
             return null;
@@ -92,19 +171,22 @@ namespace FormosaMeridian.Foundation
 
         void SetCircles(V[] positions)
         {
+            IncludeCircleBounds();
             if(circles.Length!=0)
-                foreach(var n in nodes) n.CircleRadius=0;
+                foreach(var n in nodes) n.CircleRadius=n.CircleSetback=0;
             if(positions.Length==0) { circles=positions; return; }
             var kept=new List<V>(positions.Length);
             foreach(V p in positions)
             {
                 var n=FindNode(p,0);
-                float r=RoundaboutRadius(n);
+                float r=FitCircle(n,out float setback);
                 if(r<=0) continue;
                 n.CircleRadius=r;
+                n.CircleSetback=setback;
                 kept.Add(n.Point);
             }
             circles=kept.ToArray();
+            IncludeCircleBounds();
         }
     }
 
@@ -122,7 +204,9 @@ namespace FormosaMeridian.Foundation
             float a=MathF.Atan2(p.Y-centre.Y,p.X-centre.X);
             float angle=MathF.Atan2(q.Y-centre.Y,q.X-centre.X)-a;
             if(angle<=0) angle+=2*MathF.PI;
+            // Keep the transition local to the mouth as the island grows.
             float bend=Math.Min(.62f,angle*.44f);
+            if(node.CircleSetback>0) bend=Math.Min(bend,6.5f/radius);
             start=a+bend;
             sweep=angle-2*bend;
             entry=Unit(start);

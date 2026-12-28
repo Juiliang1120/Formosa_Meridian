@@ -145,7 +145,10 @@ namespace FormosaMeridian.Foundation
                     throw new InvalidOperationException("Undo did not restore the roundabout");
                 ui.RoadCommand("testTools");
                 ui.RoadCommand("flowHeavy");
-                orbit.View=(centre,114f,-16f,68f);
+                float setback=city.Roads.RoundaboutAt(junction).CircleSetback;
+                if(setback<=0) throw new InvalidOperationException("Missing shared five-way curb");
+                ui.RoadCommand("roundabout");
+                orbit.View=(centre,Math.Max(114f,setback*3.4f),-16f,68f);
                 int untilNoon=(720+1440-(int)((clock.Tick/SimulationClock.Hz+Daylight.StartMinute)%1440))%1440;
                 while(untilNoon>0)
                 {
@@ -155,6 +158,7 @@ namespace FormosaMeridian.Foundation
                     yield return null;
                 }
                 yield return Capture(folder,"08-roundabout");
+                ui.RoadCommand("testTools");
                 orbit.View=(centre,184f,-38f,49f);
                 Run(0);
                 var names=new[]{"winter","spring","summer","autumn"};

@@ -148,8 +148,12 @@ namespace FormosaMeridian.Foundation
         public readonly V Point;
         public readonly int Level;
         public float CircleRadius { get; internal set; }
+        // Multi-arm circles trim every ribbon at the same station. Keep the
+        // original trims on the edges for instant restoration and undo.
+        public float CircleSetback { get; internal set; }
         // CircleRadius is the outer lane centre. Keep a usable island even on a T.
         public const float RingSpacing=4;
+        internal float OuterCurb => CircleRadius+(CircleSetback>0 ? 3.4f : 2.25f);
         public static int RingCount(float radius) => radius>=10 ? 2 : radius>0 ? 1 : 0;
         public int CircleLanes => RingCount(CircleRadius);
         public float InnerRadius => CircleLanes==2 ? CircleRadius-RingSpacing : CircleRadius;
@@ -166,7 +170,8 @@ namespace FormosaMeridian.Foundation
         public readonly RoadPath Path;
         public readonly float Start, End;
         readonly float startTrim,endTrim;
-        internal float Trim(RoadNode node) => node==From ? startTrim : endTrim;
+        internal float BaseTrim(RoadNode node) => node==From ? startTrim : endTrim;
+        internal float Trim(RoadNode node) => node.CircleSetback>0 ? node.CircleSetback : BaseTrim(node);
         internal RoadEdge WithTrim(RoadNode node,float trim) =>
             new RoadEdge(this,node==From ? trim : startTrim,node==To ? trim : endTrim);
         RoadEdge(RoadEdge edge,float startTrim,float endTrim)
@@ -597,9 +602,9 @@ namespace FormosaMeridian.Foundation
             if(edit.Junction.HasValue)
             {
                 var centre=edit.Junction.Value;
-                SetCircles(forward ? edit.CirclesAfter : edit.CirclesBefore);
                 ChangeMin=centre-new V(32);
                 ChangeMax=centre+new V(32);
+                SetCircles(forward ? edit.CirclesAfter : edit.CirclesBefore);
                 DirtyBatches.Clear();
                 // Approach markings live in the batch at either end of a ribbon.
                 MarkBatches();
@@ -613,6 +618,7 @@ namespace FormosaMeridian.Foundation
             foreach(var path in remove) { Include(path); splits.Remove(path); }
             foreach(var path in insert) Include(path);
             DirtyBatches.Clear();
+            IncludeCircleBounds();
             MarkBatches();
             paths.RemoveRange(edit.Index,remove.Length);
             paths.InsertRange(edit.Index,insert);

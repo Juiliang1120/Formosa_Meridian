@@ -27,6 +27,7 @@ namespace FormosaMeridian.Foundation
             public Vector3[] Original;
         }
         readonly List<TileData> woodland=new List<TileData>();
+        readonly List<RoadNode> islands=new List<RoadNode>();
         readonly List<RoadPath> nearby=new List<RoadPath>();
         readonly List<RoadGeometry.Canopy> locations = new List<RoadGeometry.Canopy>();
         readonly bool roads;
@@ -259,6 +260,10 @@ namespace FormosaMeridian.Foundation
                 V lo=new V(tile.X,tile.Z)*RegionMap.Pitch-new V(RegionMap.Half);
                 V hi=lo+new V(RegionMap.Tile*RegionMap.Pitch);
                 if(!full && !graph.Affected(lo,hi,24)) continue;
+                islands.Clear();
+                foreach(var node in graph.Nodes)
+                    if(node.CircleSetback>0 && V.Distance(node.Point,V.Clamp(node.Point,lo,hi))<=node.CircleSetback+6)
+                        islands.Add(node);
                 nearby.Clear();
                 foreach(var path in graph.Paths)
                     if(path.Max.X>=lo.X-20 && path.Max.Y>=lo.Y-20 && path.Min.X<=hi.X+20 && path.Min.Y<=hi.Y+20)
@@ -301,6 +306,8 @@ namespace FormosaMeridian.Foundation
 
         bool Covered(V point)
         {
+            foreach(var node in islands)
+                if(V.Distance(point,node.Point)<=node.CircleSetback+6) return true;
             foreach(var road in nearby)
             {
                 float r=road.Spec.Width*.5f+3;

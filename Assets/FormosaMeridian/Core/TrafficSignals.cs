@@ -351,7 +351,8 @@ namespace FormosaMeridian.Foundation
         // the same fixed steps as Move, comparing simultaneous positions rather
         // than locking every sector all the way to the exit. All reservations
         // start on a common 100 ms grid. Scratch storage stays per slot.
-        const int RingStride=3, Horizon=200;
+        // A near-full lap at the largest 72 m radius takes about 76 s.
+        const int RingStride=3, Horizon=900;
         readonly long[] plannedAt=new long[Capacity];
         readonly int[] samples=new int[Capacity];
         readonly V[] predicted=new V[Capacity*Horizon];
