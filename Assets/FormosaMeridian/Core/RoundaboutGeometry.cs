@@ -48,6 +48,80 @@ namespace FormosaMeridian.Foundation
             }
         }
 
+        const float IslandSoil=.32f;
+
+        // A clearing and a few off-centre groves give large islands a silhouette
+        // even from the planning view. Seed by place, never by draw order or time.
+        void PlantIsland(V centre,float bed)
+        {
+            float lawn=bed*.96f-.12f;
+            if(lawn<.8f) return;
+            int first=Canopies.Count;
+            uint state=PlantSeed(centre+new V(RegionMap.Limit))^0x9e3779b9u;
+            float Next() => PlantSample(ref state);
+            V Disc(float radius) => Unit(Next()*2*MathF.PI)*(MathF.Sqrt(Next())*radius);
+
+            // The outer leaf sprays extend beyond the nominal shadow radius.
+            // Check only this bed. Street rows and other islands are independent.
+            bool Place(V offset,float h,float r)
+            {
+                if(offset.Length()+1.52f*r>lawn) return false;
+                V point=centre+offset;
+                for(int i=first;i<Canopies.Count;i++)
+                {
+                    var other=Canopies[i];
+                    float gap=(r+other.Radius)*.92f;
+                    if(V.DistanceSquared(point,other.Point)<gap*gap) return false;
+                }
+                Plant(point,RoadLift+IslandSoil,h,r);
+                return true;
+            }
+
+            if(lawn<7)
+            {
+                // Small islands keep one focal plant at the centre, with a
+                // broken border of shrubs where the kerb leaves enough room.
+                float size=Math.Min(lawn,4);
+                Place(V.Zero,lawn<1.8f ? size*.72f : size*(1.55f+Next()*.48f),size*(.41f+Next()*.11f));
+                for(int i=0;i<12;i++)
+                    Place(Disc(lawn),.55f+Next()*.8f,Math.Min(lawn*.19f,.45f+Next()*.6f));
+                return;
+            }
+
+            V axis=Unit(Next()*2*MathF.PI);
+            V clearing=axis*(lawn*(.16f+.36f*Next()));
+            float open=lawn*(.2f+Next()*.23f);
+            int groves=2+(int)(lawn*lawn/235);
+            float spread=Math.Min(14,lawn*.57f);
+            for(int g=0;g<groves;g++)
+            {
+                V anchor=g==0 ? -axis*lawn*.39f : Disc(lawn*.76f);
+                if(V.Distance(anchor,clearing)<open) anchor=clearing+Unit(Next()*2*MathF.PI)*open;
+                int count=2+(int)(spread*spread*(.033f+.038f*Next()));
+                int start=Canopies.Count;
+                // The first anchor always fits, including just above the
+                // compact size threshold. Other trees can be freely rejected.
+                if(g==0) Place(anchor,6+Next()*4,1.8f+Next()*.9f);
+                for(int i=0;i<count*5 && Canopies.Count-start<count;i++)
+                {
+                    V p=anchor+Disc(spread);
+                    if(V.Distance(p,clearing)<open) continue;
+                    float h=4.2f+Next()*7.6f;
+                    float r=h>7 && Next()<.32f ? h*(.15f+Next()*.07f) : 1.25f+h*(.12f+Next()*.11f);
+                    Place(p,h,r);
+                }
+                // Lower plantings soften the outside of each group.
+                int trees=Canopies.Count-start;
+                for(int i=0;i<trees*2;i++)
+                {
+                    var tree=Canopies[start+i%trees];
+                    V p=tree.Point-centre+Unit(Next()*2*MathF.PI)*(tree.Radius+1+Next()*2);
+                    if(V.Distance(p,clearing)<open) continue;
+                    Place(p,.65f+1.35f*Next(),.62f+Next()*.89f);
+                }
+            }
+        }
+
         // Fit a bevelled kerb, brick apron and planting bed inside the swept lane.
         void Roundabout(RoadNode node)
         {
@@ -73,24 +147,14 @@ namespace FormosaMeridian.Foundation
                 Band(apron,rim-.06f,.25f,.24f,0xd4cbb8);
                 Band(bed,apron,.26f,.25f,i%2==0 ? 0xae8064 : 0xb98a70);
                 Band(bed*.96f,bed,.33f,.26f,0xe1d3b9);
-                for(int j=1;j<rows;j++) Band(bedStep*j,bedStep*(j+1),.32f,.32f,0x80a361);
+                for(int j=1;j<rows;j++) Band(bedStep*j,bedStep*(j+1),IslandSoil,IslandSoil,0x80a361);
                 int k=Vertices.Count;
-                Add(centre,.32f,0x80a361);
-                Add(centre+u*bedStep,.32f,0x80a361);
-                Add(centre+v*bedStep,.32f,0x80a361);
+                Add(centre,IslandSoil,0x80a361);
+                Add(centre+u*bedStep,IslandSoil,0x80a361);
+                Add(centre+v*bedStep,IslandSoil,0x80a361);
                 Triangle(k,k+1,k+2);
             }
-            if(bed>2) Tree(centre,.22f);
-            if(bed>5.8f)
-            {
-                int rowsOfTrees=Math.Max(1,(int)(bed/8));
-                for(int row=1;row<=rowsOfTrees;row++)
-                {
-                    float r=rowsOfTrees==1 ? bed*.65f : (bed-4)*row/rowsOfTrees;
-                    int trees=Math.Max(5,(int)(2*MathF.PI*r/9));
-                    for(int i=0;i<trees;i++) Tree(centre+Unit(i*(2*MathF.PI/trees)+row*.4f)*r,.22f);
-                }
-            }
+            PlantIsland(centre,bed);
 
             if(node.CircleLanes==2)
             {

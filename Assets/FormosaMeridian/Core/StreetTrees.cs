@@ -17,20 +17,17 @@ namespace FormosaMeridian.Foundation
 
         // Seed at the planting position so rebuilding a district or joining
         // reversed segments cannot reshuffle its trees. All parts share the batch.
+        static uint PlantSeed(V p) => unchecked((uint)(int)MathF.Round(p.X*10)*73856093u ^
+                                              (uint)(int)MathF.Round(p.Y*10)*19349663u);
+
+        static float PlantSample(ref uint seed)
+        {
+            seed=unchecked(seed*1664525u+1013904223u);
+            return (seed>>8)*(1f/16777216);
+        }
+
         void Tree(V p,float level,bool sidewalk=false)
         {
-            uint seed=unchecked((uint)(int)MathF.Round(p.X*10)*73856093u ^
-                                (uint)(int)MathF.Round(p.Y*10)*19349663u);
-            float Next()
-            {
-                seed=unchecked(seed*1664525u+1013904223u);
-                return (seed>>8)*(1f/16777216);
-            }
-
-            float ground=map.Surface(p.X,p.Y)+level+.38f;
-            float height=6.7f+Next()*1.7f, radius=2.05f+Next()*.59f;
-            float angle=Next()*2*MathF.PI;
-            Canopies.Add(new Canopy(p,height,radius));
             if(sidewalk)
             {
                 // Soil and a narrow stone collar conform to the local grade.
@@ -46,18 +43,46 @@ namespace FormosaMeridian.Foundation
                     Triangle(start,n,m); Triangle(n,n+1,m); Triangle(m,n+1,m+1);
                 }
             }
+            Plant(p,level+.38f);
+        }
+
+        void Plant(V p,float soil,float height=0,float radius=0)
+        {
+            uint seed=PlantSeed(p);
+            float Next() => PlantSample(ref seed);
+            float ground=map.Surface(p.X,p.Y)+soil;
+            float baseHeight=6.7f+Next()*1.7f, baseRadius=2.05f+Next()*.59f;
+            if(height==0) height=baseHeight;
+            if(radius==0) radius=baseRadius;
+            float tall=height/baseHeight,wide=radius/baseRadius;
+            float angle=Next()*2*MathF.PI, hue=Next();
+            Canopies.Add(new Canopy(p,height,radius));
+            if(height<=2)
+            {
+                // One low crown rooted in the turf, with no exposed trunk.
+                Cluster(p,ground+height*.46f,radius,height*.54f,.92f+.35f*Next());
+                return;
+            }
+            if(height>radius*4.5f)
+            {
+                // Narrow, tiered crowns break up a group of spreading trees.
+                Wood(p,ground-.19f,.2f*wide,p,ground+height*.45f,.14f*wide,5);
+                Cluster(p,ground+height*.39f,radius,height*.21f,.78f);
+                Cluster(p,ground+height*.59f,radius*.79f,height*.22f,.89f);
+                Cluster(p,ground+height*.81f,radius*.5f,height*.19f,1.06f);
+                return;
+            }
             // Tapered trunk, forked scaffold and clustered broadleaf crown.
-            V fork=p+Unit(angle)*.13f;
-            Wood(p,ground-.19f,.21f,fork,ground+2.6f,.13f,5);
-            float hue=Next();
-            Cluster(fork,ground+height-1.74f,radius*.83f,1.84f,1.08f);
+            V fork=p+Unit(angle)*(.13f*wide);
+            Wood(p,ground-.19f,.21f*wide,fork,ground+2.6f*tall,.13f*wide,5);
+            Cluster(fork,ground+height-1.74f*tall,radius*.83f,1.84f*tall,1.08f);
             for(int j=0;j<3;j++)
             {
                 V axis=Unit(angle+j*(2*MathF.PI/3));
                 V centre=fork+axis*(radius*(.46f+.14f*Next()));
                 float y=ground+height*(.57f+.09f*Next());
-                Wood(fork,ground+2.38f,.115f,centre,y,.052f,3);
-                Cluster(centre,y,radius*.66f,1.45f+Next()*.4f,.83f+.17f*Next());
+                Wood(fork,ground+2.38f*tall,.115f*wide,centre,y,.052f*wide,3);
+                Cluster(centre,y,radius*.66f,(1.45f+Next()*.4f)*tall,.83f+.17f*Next());
             }
 
             void Wood(V a,float bottom,float width,V b,float top,float end,int sides)

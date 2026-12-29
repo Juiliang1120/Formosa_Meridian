@@ -40,10 +40,11 @@ namespace FormosaMeridian.Foundation
         public RoadGeometry(RegionMap terrain) => map=terrain;
         public void Clear() { Vertices.Clear(); Indices.Clear(); Canopies.Clear(); }
         static V Normal(V d) => new V(-d.Y,d.X);
+        const float RoadLift=.28f;
         void Add(V p,float lift,int color,byte opacity=255,DeckSample deck=default)
         {
             float ground=map.Surface(p.X,p.Y,out int plane);
-            Vertices.Add(new Vertex(p,deck.Surface(ground)+.28f+lift,color,opacity,deck.Weight>=1 ? -1 : plane));
+            Vertices.Add(new Vertex(p,deck.Surface(ground)+RoadLift+lift,color,opacity,deck.Weight>=1 ? -1 : plane));
         }
 
         void Face(int a,int b,int c)
@@ -70,7 +71,7 @@ namespace FormosaMeridian.Foundation
                     if(u.Plane!=v.Plane)
                     {
                         V mid=(u.Point+v.Point)*.5f;
-                        float floor=map.Surface(mid.X,mid.Y,out int plane)+level+.28f;
+                        float floor=map.Surface(mid.X,mid.Y,out int plane)+level+RoadLift;
                         if(floor>(u.Y+v.Y)*.5f+.12f)
                         {
                             int k=Vertices.Count;
@@ -126,7 +127,7 @@ namespace FormosaMeridian.Foundation
 
         static V Unit(float angle) => new V(MathF.Cos(angle),MathF.Sin(angle));
         const float MarkerLift=.6f;
-        public const float MarkerHeight=.28f+MarkerLift;
+        public const float MarkerHeight=RoadLift+MarkerLift;
         public void Ring(V p,float level,float radius,int color)
         {
             V u=V.UnitX;
@@ -410,7 +411,7 @@ namespace FormosaMeridian.Foundation
         void Post(RoadRibbon.Section row,float offset,float bottom,float top,float width,float depth,int tint=0)
         {
             V p=row.Offset(offset), across=V.Normalize(row.Across), along=Normal(across);
-            float y=row.Deck.Surface(map.Surface(p.X,p.Y))+level+.28f;
+            float y=row.Deck.Surface(map.Surface(p.X,p.Y))+level+RoadLift;
             for(int i=0;i<4;i++)
             {
                 V a=p+across*(i<2 ? width : -width)+along*(i==1 || i==2 ? depth : -depth);

@@ -91,6 +91,27 @@ static class TrafficReplay
     public static void CheckManyArms()
     {
         var poses=new VehiclePose[TrafficSimulation.Capacity];
+        // Isolate the Touqian south fork and feed all three approaches
+        // from the boundary so that both turns face opposing traffic.
+        foreach(int metres in new[]{29,44})
+        {
+            var net=new RoadNetwork((x,z)=>10);
+            var path=new RoadPath();
+            void Link(V a,V b,RoadKind kind,V? handle=null)
+            {
+                path.Trace(a,handle,b,kind,0);
+                if(net.Build(path)!=RoadError.None) throw new InvalidOperationException("Cannot build south fork");
+            }
+            V start=new V(104,-578),seam=new V(-64,-904);
+            Link(start,seam,RoadKind.Avenue,new V(-64,-802));
+            V fork=path.At(path.Length-metres),branch=fork+new V(-110,176);
+            Link(seam,new V(seam.X,-RegionMap.Limit),RoadKind.Avenue);
+            Link(fork,branch,RoadKind.Boulevard);
+            Link(start,new V(start.X,RegionMap.Limit),RoadKind.Avenue);
+            Link(branch,new V(branch.X,RegionMap.Limit),RoadKind.Boulevard);
+            ReplayJunction(net,net.JunctionNear(fork,1),$"South fork {metres} m",3,3,poses);
+        }
+
         foreach(int count in new[]{5,6,8,10})
         {
             var net=new RoadNetwork((x,z)=>10);

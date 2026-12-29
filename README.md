@@ -13,7 +13,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，鋪路測試版離線核心 221/221，選區版離線核心 236/236，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，鋪路測試版離線核心 221/221，選區版離線核心 236/236，三岔圓環版離線核心 245/245，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 
@@ -25,7 +25,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 
 **[臺灣道路設計與法規對照](docs/TAIWAN_ROADS.md)**　頭前溪北岸新增汽機車停車彎、機慢車停等區與待轉區。符合條件的巷道接入雙向二車道後，支道車停車再開並讓幹道先行。[入口標線](docs/screenshots/phase03-tw-approach.jpg) · [路側停車](docs/screenshots/phase03-tw-parking.jpg) · [無號誌巷口](docs/screenshots/phase03-tw-tee.jpg)
 
-**[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　選「道路 → 圓環」點路口，五岔以上也能依空間改建。環內車先行，改建後移除號誌。選「拆除」點中央島或環道可保留道路、還原號誌。一般路口依車流切換直行與左轉專用時相。[五岔路口](docs/screenshots/phase03-tw-left.jpg) · [雙車道圓環](docs/screenshots/phase03-tw-circle.jpg) · [左轉號誌](docs/screenshots/phase03-tw-driver.jpg)
+**[圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型)**　選「道路 → 圓環」點選地面三岔以上路口，依空間改建。[三岔圓環與中央島造景](docs/TAIWAN_ROADS.md#三岔路口與中央島)依路型、位置和大小調整。環內車先行，改建後移除號誌。選「拆除」點中央島或環道可保留道路、還原號誌。一般路口依車流切換直行與左轉專用時相。[五岔路口](docs/screenshots/phase03-tw-left.jpg) · [雙車道圓環](docs/screenshots/phase03-tw-circle.jpg) · [左轉號誌](docs/screenshots/phase03-tw-driver.jpg)
 
 **[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大頭前溪北岸東側十字路口。選「測試功能 → 車流 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
 

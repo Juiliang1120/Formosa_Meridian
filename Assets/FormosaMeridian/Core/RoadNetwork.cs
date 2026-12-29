@@ -157,6 +157,7 @@ namespace FormosaMeridian.Foundation
         public static int RingCount(float radius) => radius>=10 ? 2 : radius>0 ? 1 : 0;
         public int CircleLanes => RingCount(CircleRadius);
         public float InnerRadius => CircleLanes==2 ? CircleRadius-RingSpacing : CircleRadius;
+        internal bool Seamless { get; set; }
         public bool HasStopSign { get; internal set; }
         public bool HasSignals => Degree>=3 && CircleRadius==0 && !HasStopSign;
         public int Degree { get; internal set; }
@@ -738,6 +739,19 @@ namespace FormosaMeridian.Foundation
             return result;
         }
 
+        // A smooth construction seam has neither a junction surface nor a
+        // queue boundary. Do not reserve a second mouth at the end of a short
+        // approach when the same lanes continue into the next piece.
+        bool IsSeamless(RoadNode node)
+        {
+            if(node.Degree!=2) return false;
+            var links=incident[node];
+            var a=edges[links[0]];
+            var b=edges[links[1]];
+            V Outward(RoadEdge edge) => edge.From==node ? edge.Path.Tangent(edge.Start) : -edge.Path.Tangent(edge.End);
+            return a.Path.Kind==b.Path.Kind && V.Dot(Outward(a),Outward(b))<-.9999f;
+        }
+
         readonly RoadJunction junction=new RoadJunction();
         void Rebuild()
         {
@@ -770,6 +784,8 @@ namespace FormosaMeridian.Foundation
             foreach(var node in nodes)
             {
                 if(node.Degree<2) continue;
+                node.Seamless=IsSeamless(node);
+                if(node.Seamless) continue;
                 junction.Clear();
                 foreach(int i in incident[node]) junction.Add(edges[i].Outgoing(node));
                 junction.Fit(node.Point);

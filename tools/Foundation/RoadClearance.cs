@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using FormosaMeridian.Foundation;
 using V=System.Numerics.Vector2;
 
@@ -137,8 +138,23 @@ static class RoadClearance
             mesh=new RoadGeometry(city.Terrain);
             city.Terrain.Grade(net,true);
             foreach(var node in net.Nodes)
-                if(node.Degree>=3) CheckBoth(net,node.Point,node.Degree==4);
+                if(node.Degree>=3) CheckBoth(net,node.Point,node.Degree==4 || map==CityMap.Touqian);
             if(map!=CityMap.Touqian) continue;
+            // Branch just before the curved avenue becomes the straight
+            // south entrance. Check every legal movement on both surfaces.
+            foreach(var seam in new[]{new V(-64,-904),new V(-592,-864)})
+            {
+                var curve=net.Paths.Single(p=>p.At(p.Length)==seam);
+                if(skew) SweepForks(net,curve);
+                foreach(int metres in new[]{29,36,44,50})
+                {
+                    V fork=curve.At(curve.Length-metres);
+                    Add(net,fork,fork+new V(-110,176),RoadKind.Boulevard);
+                    city.Terrain.Grade(net,true);
+                    CheckBoth(net,fork,true);
+                    if(!net.Undo()) throw new InvalidOperationException("Cannot remove south branch");
+                }
+            }
             foreach(int y in new[]{97,155})
             {
                 Add(net,TrafficExample.TouqianEast,new V(842,y),RoadKind.Avenue);
@@ -146,6 +162,15 @@ static class RoadClearance
                 CheckBoth(net,TrafficExample.TouqianEast,true);
                 if(!net.Undo()) throw new InvalidOperationException("Cannot remove fifth arm");
             }
+            // Two close side streets produce the large six-arm planting bed.
+            var east=TrafficExample.TouqianEast;
+            foreach(var (degrees,length) in new[]{(-15,246),(-1,230)})
+            {
+                float a=degrees*MathF.PI/180;
+                Add(net,east,east+new V(MathF.Cos(a),MathF.Sin(a))*length,RoadKind.Street);
+            }
+            city.Terrain.Grade(net,true);
+            CheckBoth(net,east,true);
         }
         Console.WriteLine($"PASS {paths} paths in {junctions} junction configurations, {poses} poses, nine pavement samples per pose");
 
@@ -199,6 +224,31 @@ static class RoadClearance
                 }
             }
         }
+    }
+
+    // Sweep the former false-rejection interval separately from the more
+    // expensive nine-point vehicle checks above. Some spokes cannot be built
+    // at all. Every one that does fit here must allow a roundabout.
+    static void SweepForks(RoadNetwork net,RoadPath curve)
+    {
+        var path=new RoadPath();
+        int converted=0,blocked=0;
+        foreach(var kind in new[]{RoadKind.Street,RoadKind.Avenue,RoadKind.Boulevard})
+        foreach(int angle in new[]{22,40,55,115,122,128,140,155,171})
+        foreach(bool reverse in new[]{true,false})
+        for(int d=29;d<=50;d++)
+        {
+            float a=angle*MathF.PI/180;
+            V fork=curve.At(curve.Length-d),end=fork+new V(MathF.Cos(a),MathF.Sin(a))*200;
+            path.Trace(reverse ? end : fork,null,reverse ? fork : end,kind,0);
+            if(net.Build(path)!=RoadError.None) { blocked++; continue; }
+            var node=net.JunctionNear(fork,1);
+            if(node?.Degree!=3 || !net.ToggleRoundabout(node) || !net.Undo() || !net.Undo())
+                throw new InvalidOperationException($"South fork {fork}, {kind} {angle} degrees, reversed={reverse}");
+            converted++;
+        }
+        if(converted==0) throw new InvalidOperationException("No buildable south forks");
+        Console.WriteLine($"PASS {curve.At(curve.Length)}: {converted} forks converted and undone, {blocked} roads rejected");
     }
 
     static void Add(RoadNetwork net,V a,V b,RoadKind kind)

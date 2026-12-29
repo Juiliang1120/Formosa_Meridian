@@ -273,6 +273,17 @@ namespace FormosaMeridian.Foundation
             {
                 var end=c+Unit(a+360f*i/n+Between(-2,2))*Between(140,196);
                 Link(c,end,Coin() ? RoadKind.Avenue : RoadKind.Street);
+                if(Builds!=3) continue;
+                // Test the intermediate fork without consuming another random
+                // draw or changing the remaining arms of a recorded seed.
+                tool.Command("roundabout");
+                tool.PointAt(c,radius,false);
+                float preview=tool.CircleSize;
+                Click(c);
+                Require(preview>0 && Net.RoundaboutAt(c)?.CircleRadius==preview,
+                    "Three-way roundabout disagreed with its preview");
+                tool.Command("undo");
+                Require(Net.RoundaboutCount==0 && Net.Edges.Count==3,"Undo changed the fork");
             }
             Circle(c,n);
         }

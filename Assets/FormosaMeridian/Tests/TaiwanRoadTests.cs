@@ -267,6 +267,7 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsFalse(Ink(White,8.16f).Any(p=>Math.Abs(p.X)<16 && Math.Abs(p.Y)<16));
         }
 
+        [TestCase(3)]
         [TestCase(4)]
         [TestCase(5)]
         [TestCase(8)]

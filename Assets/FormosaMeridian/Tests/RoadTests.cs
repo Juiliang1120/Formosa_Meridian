@@ -99,6 +99,124 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.AreEqual(morning.Glow,new Daylight(1355+1440).Glow);
         }
 
+        // Branch from the curved south approach just before it joins the final
+        // straight to the map boundary. The join has no kerb or stop line.
+        [TestCase(29,false)]
+        [TestCase(36,true)]
+        [TestCase(44,false)]
+        [TestCase(50,true)]
+        public void TouqianForkUsesTheContinuousApproach(int metres,bool reverse)
+        {
+            var city=new CityAtlas(key=>FoundationTests.SurveyBytes(key)).Open(CityMap.Touqian);
+            var roads=city.Roads;
+            var south=new V(-64,-904);
+            var curve=roads.Paths.Single(p=>p.At(p.Length)==south);
+            V branch=curve.At(curve.Length-metres),end=branch+new V(-110,176);
+            var path=new RoadPath();
+            path.Trace(reverse ? end : branch,null,reverse ? branch : end,RoadKind.Boulevard,0);
+            Assert.AreEqual(RoadError.None,roads.Build(path));
+            var junction=roads.JunctionNear(branch,1);
+            Assert.AreEqual(3,junction.Degree);
+            var tool=new RoadDrawing(city.Terrain,roads);
+            int funds=roads.Funds,edges=roads.Edges.Count;
+            city.Traffic.Synchronize();
+            int signals=city.Traffic.SignalCount;
+            tool.Command("roundabout");
+            tool.PointAt(branch+V.UnitY,3,false);
+            Assert.AreSame(junction,tool.Junction);
+            float preview=tool.CircleSize;
+            Assert.Greater(preview,0);
+            tool.PointAt(branch+V.UnitY,3,true);
+            Assert.AreEqual(preview,junction.CircleRadius);
+            city.Traffic.Synchronize();
+            Assert.AreEqual(signals-3,city.Traffic.SignalCount);
+            tool.Command("demo");
+            tool.PointAt(branch,3,true);
+            Assert.IsTrue(junction.HasSignals);
+            Assert.AreEqual(edges,roads.Edges.Count);
+            Assert.AreEqual(funds,roads.Funds);
+            Assert.IsTrue(roads.Undo());
+            Assert.AreEqual(preview,junction.CircleRadius);
+            Assert.IsTrue(roads.Redo());
+            Assert.AreEqual(0,roads.RoundaboutCount);
+        }
+
+        [Test]
+        public void ShortForkCannotBorrowSpaceFromAnotherJunction()
+        {
+            var net=Flat();
+            V near=new V(0,-35);
+            Add(net,RoadKind.Avenue,V.Zero,near);
+            Add(net,RoadKind.Avenue,near,new V(0,-152));
+            Add(net,RoadKind.Avenue,near,new V(155,-35));
+            Add(net,RoadKind.Boulevard,V.Zero,new V(-105,170));
+            Add(net,RoadKind.Avenue,V.Zero,new V(85,180));
+            int revision=net.Revision;
+            var node=net.JunctionNear(V.Zero,1);
+            Assert.AreEqual(0,net.RoundaboutRadius(node));
+            Assert.IsFalse(net.ToggleRoundabout(node));
+            Assert.AreEqual(revision,net.Revision);
+        }
+
+        [TestCase(3)]
+        [TestCase(6)]
+        [TestCase(10)]
+        public void IslandPlantingVariesByPlaceAndSurvivesUndo(int arms)
+        {
+            var map=new RegionMap();
+            var mesh=new RoadGeometry(map);
+            RoadGeometry.Canopy[] Grove(V centre)
+            {
+                var roads=Flat();
+                for(int i=0;i<arms;i++)
+                {
+                    float a=i*2*MathF.PI/arms;
+                    // Avenues have no street trees of their own.
+                    Add(roads,RoadKind.Avenue,centre,centre+new V(MathF.Cos(a),MathF.Sin(a))*180);
+                }
+                var node=roads.JunctionNear(centre,1);
+                Assert.IsTrue(roads.ToggleRoundabout(node));
+                mesh.Render(roads,false);
+                var trees=mesh.Canopies.ToArray();
+                var leaves=mesh.Vertices.Where(v=>v.Foliage).ToArray();
+                float grass=mesh.Vertices.Where(v=>v.Finish==3).Max(v=>V.Distance(centre,v.Point));
+                Assert.Greater(trees.Length,1);
+                Assert.IsNotEmpty(leaves);
+                Assert.Less(grass,node.InnerRadius);
+                Assert.IsTrue(leaves.All(v=>V.Distance(centre,v.Point)<grass));
+                Assert.IsTrue(trees.Any(t=>t.Height>4));
+                var turf=mesh.Vertices.First(v=>v.Finish==3 && v.Point==centre);
+                float lift=turf.Y-map.Surface(centre.X,centre.Y);
+                foreach(var shrub in trees.Where(t=>t.Height<=2))
+                {
+                    float soil=map.Surface(shrub.Point.X,shrub.Point.Y)+lift;
+                    float top=leaves.Where(v=>v.Point==shrub.Point).Max(v=>v.Y);
+                    Assert.AreEqual(shrub.Height,top-soil,.001f);
+                }
+                if(arms==10)
+                {
+                    Assert.IsTrue(trees.Any(t=>t.Height<=2));
+                    Assert.IsTrue(trees.Any(t=>t.Height>t.Radius*4.5f));
+                    // Equal-spaced planting on rings has very few distinct radii.
+                    Assert.Greater(trees.Select(t=>MathF.Round(V.Distance(t.Point,centre),1)).Distinct().Count(),
+                        trees.Length/2);
+                }
+                Assert.IsTrue(roads.Undo());
+                mesh.Render(roads,false);
+                Assert.IsEmpty(mesh.Canopies);
+                Assert.IsTrue(roads.Redo());
+                mesh.Render(roads,false);
+                CollectionAssert.AreEqual(trees,mesh.Canopies);
+                CollectionAssert.AreEqual(leaves,mesh.Vertices.Where(v=>v.Foliage).ToArray());
+                return trees;
+            }
+            var offset=new V(235,-125);
+            var a=Grove(offset);
+            var b=Grove(-offset);
+            if(arms==3) Assert.AreEqual(offset,a[0].Point);
+            Assert.Greater(V.Distance(a[1].Point-offset,b[1].Point+offset),.05f);
+        }
+
         [TestCase(RoadKind.Street,2)]
         [TestCase(RoadKind.Boulevard,3)]
         public void StreetTreesAndShadowsRebuildWithTheirOriginalRows(RoadKind kind,int rows)
