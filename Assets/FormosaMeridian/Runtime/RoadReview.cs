@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 
 namespace FormosaMeridian.Foundation
@@ -126,6 +127,11 @@ namespace FormosaMeridian.Foundation
                 if(Exists(90)) throw new InvalidOperationException("Redo removal");
                 ui.RoadCommand("undo");
                 ui.RoadCommand("demo");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+                int seed=ReviewSeed();
+                yield return RunBatch(Path.Combine(folder,"RoadTests"),seed,false);
+                SavePlayerTrace(folder);
+#endif
                 PackReview(folder);
                 Debug.Log("Road review captured: "+folder);
                 Application.OpenURL(new Uri(folder+Path.DirectorySeparatorChar).AbsoluteUri);
@@ -138,12 +144,20 @@ namespace FormosaMeridian.Foundation
         }
 
         // Local copies only. Never send captures to a file host from the Player.
-        static void PackReview(string folder)
+        static void PackReview(string folder,string tests=null)
         {
             try
             {
-                System.IO.Compression.ZipFile.CreateFromDirectory(Path.Combine(folder,"JPEG"),
-                    Path.Combine(folder,"Share.zip"),System.IO.Compression.CompressionLevel.NoCompression,false);
+                using var zip=ZipFile.Open(Path.Combine(folder,"Share.zip"),ZipArchiveMode.Create);
+                string copies=Path.Combine(folder,"JPEG");
+                if(Directory.Exists(copies))
+                    foreach(string image in Directory.GetFiles(copies,"*.jpg"))
+                        zip.CreateEntryFromFile(image,Path.GetFileName(image),System.IO.Compression.CompressionLevel.NoCompression);
+                tests??=Path.Combine(folder,"RoadTests");
+                if(Directory.Exists(tests))
+                    foreach(string file in Directory.GetFiles(tests))
+                        if(Path.GetExtension(file)==".tsv" || Path.GetFileName(file)=="summary.txt" || Path.GetFileName(file)=="layouts.svg")
+                            zip.CreateEntryFromFile(file,"RoadTests/"+Path.GetFileName(file));
             }
             catch(Exception error) { Debug.LogException(error); }
         }
@@ -153,11 +167,16 @@ namespace FormosaMeridian.Foundation
             // Let layout and the new mesh reach the display before reading the composited frame.
             yield return null;
             yield return new WaitForEndOfFrame();
+            SaveCapture(folder,name,true);
+        }
+
+        static void SaveCapture(string folder,string name,bool original)
+        {
             var image=ScreenCapture.CaptureScreenshotAsTexture();
             if (!image) throw new InvalidOperationException("Screen capture failed: "+name);
             try
             {
-                File.WriteAllBytes(Path.Combine(folder,name+".png"),image.EncodeToPNG());
+                if(original) File.WriteAllBytes(Path.Combine(folder,name+".png"),image.EncodeToPNG());
                 string copies=Path.Combine(folder,"JPEG");
                 Directory.CreateDirectory(copies);
                 File.WriteAllBytes(Path.Combine(copies,name+".jpg"),image.EncodeToJPG(80));

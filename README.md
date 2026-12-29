@@ -13,7 +13,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，鋪路測試版離線核心 221/221，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 
@@ -38,11 +38,17 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 1. 在 Unity 停止播放，選 **Formosa Meridian → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
 2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。「交通」只顯示入口、在途車輛、均速、排隊和抵達數。按 Q 畫面逆時針轉，E 順時針轉。成功編輯道路後會重新開始測試車流。
 3. **Build Mac Traffic** 為一般版，四季隨日曆改變。**Build Mac Playtest** 產生 `Builds/macOS/Formosa Meridian Playtest.app`。測試版及 Editor 才有「測試功能」分頁，可調車流及預覽四季草地與樹色。「停發」讓車輛跑完行程，「自動」恢復日曆季節。
-4. **Formosa Meridian → Phase 03 → Build and Review Mac** 會建置並啟動測試版，拍攝 22 張畫面，包含雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+4. **Formosa Meridian → Phase 03 → Build and Review Mac** 會建置並啟動測試版，先拍 22 張固定畫面，包含雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。接著執行 8 個變化案例，第一案通過後再拍該組的第五支路和圓環，正常完成共 24 張。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+
+### 鋪路測試與回報
+
+- **遇到問題時直接按 K**。保留游標位置，測試版會儲存目前遊戲畫面及本次在該地圖的鋪路紀錄。Finder 開啟後可分享 `Share.zip`。請在離開遊戲前匯出。
+- **測試功能 → 換一組** 會用新的種子測 8 種鋪路情境。選 **重跑本組** 可重現相同操作。兩者都使用獨立路網，不會更動玩家的道路或預算。
+- [操作說明與重播指令](docs/ROAD_PLAYTESTS.md) · [八案路線總覽範例](docs/screenshots/road-playtests.png)
 
 ### 分享 Mac 截圖
 
-- 新版自動截圖後，Finder 會開啟當次資料夾。原始 PNG 留在本機，`Share.zip` 只包含 JPEG 副本。
+- 新版自動截圖後，Finder 會開啟當次資料夾。原始 PNG 留在本機。`Share.zip` 包含 JPEG 副本與 `RoadTests/` 內的測試摘要、路線總覽及操作紀錄。
 - 已有舊截圖可在專案根目錄執行 `bash tools/PackReview.command`，選取單次測試的 PNG 資料夾。工具使用 macOS 內建 sips 和 zip，將副本長邊縮至 1920 像素、品質設為 80，在新的 Share 子目錄中產生並選取 `Share.zip`。也可在 Finder 選取原圖，右鍵「壓縮」以保留完整畫質。
 - 檢查壓縮檔內容後，手動將 ZIP 拖到 [storage.to](https://storage.to/)，完成後分享下載連結。工具不會上傳。請保留原圖以便複查標線或文字細節。
 
@@ -50,7 +56,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 
 1. 用 Unity 6.0（6000.0.85f2）開啟專案，停止播放後選 **Formosa Meridian → Phase 02 → Open Roads**，再按 **▶ Play**。場景為 `Assets/FormosaMeridian/Scenes/Roads.unity`。
 2. 點底部「道路」，在北岸空地試鋪直路，依序點起點和終點。曲線需在兩點間多點一次控制點。懸停縮圖一秒看詳細資料。預設從終點接續鋪路，按 Esc 結束接續。用「升級」替換單段，「拆除」移除單段。左下兩個彎箭頭依序為復原、重做。關閉工具後點道路查看該段資訊。
-3. **Formosa Meridian → Phase 02 → Build and Review Mac** 會建置並啟動 `Builds/macOS/Formosa Meridian Roads.app`，拍攝十一張遊戲畫面。操作、輸出位置和 EditMode 測試見[道路驗收流程](docs/phases/02.md)。第八至十一張涵蓋四種道路接縫、路段詳情、升級預覽與完工結果，另可查看離線網格對照圖（[續接](docs/screenshots/phase02-seams.png)｜[轉角](docs/screenshots/phase02-turns.png)）。
+3. **Formosa Meridian → Phase 02 → Build and Review Mac** 會建置並啟動 `Builds/macOS/Formosa Meridian Roads.app`，保留十一張固定遊戲畫面，另執行一批變化案例。操作、輸出位置和 EditMode 測試見[道路驗收流程](docs/phases/02.md)。第八至十一張涵蓋四種道路接縫、路段詳情、升級預覽與完工結果，另可查看離線網格對照圖（[續接](docs/screenshots/phase02-seams.png)｜[轉角](docs/screenshots/phase02-turns.png)）。
 
 ## Phase 01 · 頭前溪
 

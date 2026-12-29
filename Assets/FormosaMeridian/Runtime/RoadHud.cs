@@ -90,7 +90,12 @@ namespace FormosaMeridian.Foundation
             foreach(string id in new[]{"zones","build","power","water","trees"}) tools[id].SetEnabled(false);
             tools["bus"].SetEnabled(flow!=null);
             ToggleTraffic(flow!=null);
-            if(TestTools) { Show("testFlow",flow!=null); ToggleTests(false); }
+            if(TestTools)
+            {
+                Show("testFlow",flow!=null);
+                tools["roadRetry"].SetEnabled(false);
+                ToggleTests(false);
+            }
             Show("mini",false);
             UpdateTools();
         }

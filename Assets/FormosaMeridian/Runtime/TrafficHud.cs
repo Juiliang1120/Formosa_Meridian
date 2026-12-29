@@ -33,9 +33,28 @@ namespace FormosaMeridian.Foundation
             RefreshTraffic();
         }
 
+        string resultEnglish="Runs on a separate road network",resultChinese="在獨立路網測試，不影響目前城市";
+
+        public void RoadResult(string english,string traditional,bool busy=false,bool retry=true)
+        {
+            resultEnglish=english; resultChinese=traditional;
+            Text("roadResult",english,traditional);
+            tools["roadBatch"].SetEnabled(!busy);
+            tools["roadRetry"].SetEnabled(!busy && retry);
+            tools["roadLog"].SetEnabled(!busy);
+        }
+
         void LocalizeTests()
         {
             Tool("testTools","Playtest","測試功能");
+            Text("roadTestTitle","Roads","鋪路測試");
+            Tool("roadBatch","New batch","換一組");
+            Tool("roadRetry","Run again","重跑本組");
+            Tool("roadLog","Export · K","匯出鋪路紀錄 K");
+            tools["roadBatch"].tooltip=L("Run new layouts in isolation","另建路網測試新路型，保留目前進度");
+            tools["roadRetry"].tooltip=L("Repeat the last seed","用同一組種子重現測試");
+            tools["roadLog"].tooltip=L("Press K while drawing to save inputs and a game screenshot locally","鋪路時直接按 K，將本地圖的操作與遊戲截圖一起存到本機");
+            Text("roadResult",resultEnglish,resultChinese);
             Text("testFlowTitle","Traffic","車流");
             Text("testSeasonTitle","Season","季節");
             Tool("seasonPreview","Auto","自動");

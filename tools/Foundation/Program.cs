@@ -164,6 +164,12 @@ static class Program
     static void Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if(args.Length>0 && (args[0]=="--road-tests" || args[0]=="--road-replay"))
+        {
+            try { Environment.ExitCode=RoadChecks.Run(args); }
+            catch(Exception e) { Console.Error.WriteLine(e.Message); Environment.ExitCode=1; }
+            return;
+        }
         var clock = new SimulationClock();
         var scheduler = new TickScheduler();
         long steps=0, slow=0;
@@ -201,6 +207,11 @@ static class Program
         CheckBridge(map);
         CheckTraffic();
         CheckLocalMeshes(map);
+        if(args.Length==0)
+        {
+            RoadChecks.CheckRecorder();
+            Environment.ExitCode=RoadChecks.Run(new[]{"--road-tests"});
+        }
         if(Array.IndexOf(args,"--clearance")>=0) RoadClearance.Check(Array.IndexOf(args,"--skew")>=0);
         if(Array.IndexOf(args,"--multilane")>=0)
         {

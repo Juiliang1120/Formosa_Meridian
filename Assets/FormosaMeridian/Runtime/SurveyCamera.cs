@@ -275,6 +275,9 @@ namespace FormosaMeridian.Foundation
             if (Read(Key.F,true)) send("focus");
             if (Read(Key.Space,true)) send("pause");
             if (Read(Key.P,true)) send("stats");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+            if (Read(Key.K,true)) send("roadLog");
+#endif
             if (Read(Key.G,true)) send("lines");
             if (Read(Key.H,true)) send("hide");
         }

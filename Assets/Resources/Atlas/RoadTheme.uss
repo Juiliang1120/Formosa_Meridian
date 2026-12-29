@@ -120,6 +120,12 @@
     border-radius: 4px 4px 0 0;
 }
 #world #dock #testTray Button { width: 64px; height: 28px; }
+#testTray { height: auto; padding-top: 4px; padding-bottom: 4px; }
+#testTray > .row { height: 36px; }
+#roadTestTitle { margin-right: 8px; }
+#world #dock #roadTests Button { width: 96px; background-color: rgba(155,224,252,.08); }
+#world #dock #roadTests Button:hover { background-color: rgba(155,224,252,.16); }
+#roadResult { margin-left: 12px; color: #9be0fc; }
 #world #dock #testTools { width: 80px; color: #9be0fc; }
 #world.compact #dock .category { width: 46px; }
 #testSeasonTitle { margin-left: 16px; margin-right: 8px; }

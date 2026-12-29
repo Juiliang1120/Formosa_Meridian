@@ -101,6 +101,9 @@ namespace FormosaMeridian.Foundation
                 orbit.View=(new Vector2(240,230),820f,0f,62f);
             }
             ui=new AtlasHud(document,orbit,land.Overview,command,Select,roads,roadArt,city,maps,prior);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+            if(editable) AttachTrace();
+#endif
             if(typography) ui.Modal("type");
             ui.Buttons(clock,lines);
             ui.Refresh(clock,string.Empty);
@@ -183,6 +186,9 @@ namespace FormosaMeridian.Foundation
                 return;
             }
             if(ui.ChoosingMap && id!="close" && id!="escape") return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+            if(roads!=null && !ui.IsModal && !ui.Hidden && RoadTestCommand(id)) return;
+#endif
             if (ui.RoadCommand(id))
             {
                 if(roads.Active && selection.HasValue) { selection=null; land.Deselect(); ui.Selection(null); }
@@ -300,6 +306,10 @@ namespace FormosaMeridian.Foundation
             Unmount();
             maps?.Dispose();
             maps=null;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+            traces.Clear();
+            lastRoadSeed=null;
+#endif
         }
 
         void Unmount()

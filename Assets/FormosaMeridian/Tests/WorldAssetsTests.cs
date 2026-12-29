@@ -206,10 +206,10 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsNotNull(dock.Q<Button>("bus"));
             AtlasHud.ConfigureTestTools(dock,true);
             Assert.IsNotNull(dock.Q<Button>("testTools"));
-            foreach(var id in new[]{"flowOff","flowLight","flowNormal","flowHeavy","seasonPreview","season0","season1","season2","season3"})
+            foreach(var id in new[]{"flowOff","flowLight","flowNormal","flowHeavy","seasonPreview","season0","season1","season2","season3","roadBatch","roadRetry","roadLog"})
                 Assert.IsNotNull(dock.Q("testTray").Q<Button>(id),id);
             AtlasHud.ConfigureTestTools(dock,false);
-            foreach(var id in new[]{"testTools","testTray","flowHeavy","seasonPreview","season3"})
+            foreach(var id in new[]{"testTools","testTray","flowHeavy","seasonPreview","season3","roadBatch","roadRetry","roadLog","roadResult"})
                 Assert.IsNull(dock.Q(id),id);
             var circle=dock.Q("roadTray").Q<Button>("roundabout");
             Assert.IsTrue(circle.ClassListContains("thumbnail"));
@@ -221,7 +221,7 @@ namespace FormosaMeridian.Foundation.Tests
             foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})
                 Assert.IsNotNull(dock.Q<Label>(id),id);
             var font=Resources.Load<Font>("Fonts/NotoSansTC");
-            foreach(char c in "交通測試車流停發低一般高車輛均速排隊抵達請先鋪路")
+            foreach(char c in "交通測試車流停發低一般高車輛均速排隊抵達請先鋪路換一組重跑本組匯出鋪路紀錄種子通過")
                 Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
 

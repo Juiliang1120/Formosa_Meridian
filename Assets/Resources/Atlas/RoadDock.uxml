@@ -7,13 +7,21 @@
       <ui:Label name="queueTitle"/><ui:Label name="queueValue" class="number"/>
       <ui:Label name="arrivalsTitle"/><ui:Label name="arrivalsValue" class="number"/>
     </ui:VisualElement>
-    <ui:VisualElement name="testTray" class="row">
-      <ui:VisualElement name="testFlow" class="row">
-        <ui:Label name="testFlowTitle"/>
-        <ui:Button name="flowOff"/><ui:Button name="flowLight"/><ui:Button name="flowNormal"/><ui:Button name="flowHeavy"/>
+    <ui:VisualElement name="testTray">
+      <ui:VisualElement class="row">
+        <ui:VisualElement name="testFlow" class="row">
+          <ui:Label name="testFlowTitle"/>
+          <ui:Button name="flowOff"/><ui:Button name="flowLight"/><ui:Button name="flowNormal"/><ui:Button name="flowHeavy"/>
+        </ui:VisualElement>
+        <ui:Label name="testSeasonTitle"/>
+        <ui:Button name="seasonPreview"/><ui:Button name="season1"/><ui:Button name="season2"/><ui:Button name="season3"/><ui:Button name="season0"/>
       </ui:VisualElement>
-      <ui:Label name="testSeasonTitle"/>
-      <ui:Button name="seasonPreview"/><ui:Button name="season1"/><ui:Button name="season2"/><ui:Button name="season3"/><ui:Button name="season0"/>
+      <ui:VisualElement name="roadTests" class="row">
+        <ui:Label name="roadTestTitle"/>
+        <ui:Button name="roadBatch"/><ui:Button name="roadRetry"/>
+        <ui:Label name="roadResult" class="grow"/>
+        <ui:Button name="roadLog"/>
+      </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="roadTray" class="row">
       <ui:Button name="road0" class="option thumbnail"><ui:VisualElement name="road0Art" picking-mode="Ignore" class="art"/><ui:Label name="road0Caption" picking-mode="Ignore" /></ui:Button>

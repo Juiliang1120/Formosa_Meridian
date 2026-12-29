@@ -169,6 +169,14 @@ namespace FormosaMeridian.Foundation
                     yield return Capture(folder,"09-"+names[season]);
                 }
                 ui.RoadCommand("seasonPreview");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
+                int seed=ReviewSeed();
+                yield return RunBatch(Path.Combine(folder,"RoadTests"),seed,false);
+                // Preserve the original photographs and the failure report
+                // even when the first generated layout exposes a regression.
+                if(fifthPassed) yield return PhotographFifth(folder,seed);
+                SavePlayerTrace(folder);
+#endif
                 PackReview(folder);
                 ui.Refresh(clock,string.Empty);
                 Debug.Log("Traffic review captured: "+folder);
