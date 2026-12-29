@@ -1,0 +1,112 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="welcome">
+    <ui:VisualElement name="chart" class="fill">
+      <ui:VisualElement name="sea" class="fill" />
+      <ui:VisualElement name="grid" class="fill" />
+      <ui:VisualElement name="taiwan" />
+      <ui:VisualElement name="shade" class="fill" />
+      <ui:VisualElement name="routes" class="fill" />
+      <ui:VisualElement name="overview" class="fill" picking-mode="Ignore">
+        <ui:VisualElement name="masthead">
+          <ui:VisualElement name="crest" class="emblem" />
+          <ui:Label text="島嶼經緯" class="logotype tc" />
+          <ui:Label text="FORMOSA MERIDIAN" class="subtitle latin bold" />
+          <ui:VisualElement class="accent-line" />
+          <ui:Label name="prompt" class="heading" />
+          <ui:Label name="hint" class="muted" />
+        </ui:VisualElement>
+        <ui:Button name="touqian" class="pin">
+          <ui:VisualElement class="grow" picking-mode="Ignore">
+            <ui:Label name="touqianPlace" class="place" />
+            <ui:Label name="touqianName" class="heading" />
+          </ui:VisualElement>
+          <ui:VisualElement class="chevron" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="tamsui" class="pin">
+          <ui:VisualElement class="grow" picking-mode="Ignore">
+            <ui:Label name="tamsuiPlace" class="place" />
+            <ui:Label name="tamsuiName" class="heading" />
+          </ui:VisualElement>
+          <ui:VisualElement class="chevron" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="keelung" class="pin">
+          <ui:VisualElement class="grow" picking-mode="Ignore">
+            <ui:Label name="keelungPlace" class="place" />
+            <ui:Label name="keelungName" class="heading" />
+          </ui:VisualElement>
+          <ui:VisualElement class="chevron" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:VisualElement name="compass">
+          <ui:Label text="N" class="latin bold" />
+          <ui:VisualElement name="needle" />
+        </ui:VisualElement>
+        <ui:Label name="distance" text="50 km" class="latin muted" />
+      </ui:VisualElement>
+      <ui:Button name="back" />
+      <ui:VisualElement name="site">
+        <ui:Label name="siteName" class="heading" />
+        <ui:Label name="coords" class="latin muted" />
+      </ui:VisualElement>
+      <ui:VisualElement name="details">
+        <ui:VisualElement class="row title-row">
+          <ui:VisualElement class="grow">
+            <ui:Label name="place" class="place" />
+            <ui:Label name="river" class="river" />
+          </ui:VisualElement>
+          <ui:Button name="prev" class="square"><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+          <ui:Button name="next" class="square"><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="vista" />
+        <ui:Label name="summary" />
+        <ui:VisualElement class="row measure">
+          <ui:Label name="gentleLabel" class="metric" />
+          <ui:VisualElement class="track"><ui:VisualElement name="gentleBar" class="bar" /></ui:VisualElement>
+          <ui:Label name="gentle" class="latin reading" />
+        </ui:VisualElement>
+        <ui:VisualElement class="row measure">
+          <ui:Label name="waterLabel" class="metric" />
+          <ui:VisualElement class="track"><ui:VisualElement name="waterBar" class="bar" /></ui:VisualElement>
+          <ui:Label name="water" class="latin reading" />
+        </ui:VisualElement>
+        <ui:VisualElement class="row facts">
+          <ui:VisualElement class="grow">
+            <ui:Label name="entrancesLabel" class="muted" />
+            <ui:Label name="entrances" class="latin kpi" />
+          </ui:VisualElement>
+          <ui:VisualElement class="grow split">
+            <ui:Label name="bridgesLabel" class="muted" />
+            <ui:Label name="bridges" class="latin kpi" />
+          </ui:VisualElement>
+          <ui:VisualElement class="split budget">
+            <ui:Label name="fundsLabel" class="muted" />
+            <ui:Label name="funds" class="latin kpi" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="row meta">
+          <ui:Label name="driving" class="muted grow" />
+          <ui:Label text="2.048 × 2.048 km" class="latin muted" />
+        </ui:VisualElement>
+        <ui:Label name="warning" />
+        <ui:Button name="start" />
+      </ui:VisualElement>
+      <ui:Label name="credit" />
+    </ui:VisualElement>
+    <ui:VisualElement name="intro" class="fill centre">
+      <ui:VisualElement name="orbit" class="fill" />
+      <ui:VisualElement name="signature" class="centre">
+        <ui:VisualElement name="logo" class="emblem" />
+        <ui:Label text="島嶼經緯" class="logotype tc" />
+        <ui:Label text="FORMOSA MERIDIAN" class="subtitle latin bold" />
+      </ui:VisualElement>
+      <ui:Button name="skip" />
+    </ui:VisualElement>
+    <ui:VisualElement name="options" class="row">
+      <ui:Button name="motion" />
+      <ui:Button name="language" />
+    </ui:VisualElement>
+    <ui:VisualElement name="curtain" class="fill centre">
+      <ui:VisualElement name="seal" class="emblem" />
+      <ui:Label name="loading" class="heading" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

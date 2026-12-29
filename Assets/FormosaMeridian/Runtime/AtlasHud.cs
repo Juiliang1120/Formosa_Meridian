@@ -37,7 +37,7 @@ namespace FormosaMeridian.Foundation
         void Show(string id, bool visible) => root.Q(id).style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         void Active(string id, bool value) => tools[id].EnableInClassList("chosen",value);
 
-        public AtlasHud(UIDocument doc, SurveyCamera camera, Texture2D mini, Action<string> send, Action<Vector2> select, RoadTool editor, RoadArt icons, CityRun city, MapMenu maps, AtlasHud prior)
+        public AtlasHud(UIDocument doc, SurveyCamera camera, Texture2D mini, Action<string> send, Action<Vector2> select, RoadTool editor, RoadArt icons, CityRun city, MapMenu maps, AtlasHud prior, bool? initialChinese=null)
         {
             this.city=city; this.maps=maps;
             roads=editor; art=icons; flow=city?.Traffic;
@@ -51,8 +51,8 @@ namespace FormosaMeridian.Foundation
             root = tree.Q("world");
             root.styleSheets.Add(Resources.Load<StyleSheet>("Atlas/Theme"));
             if(roads!=null) InstallDock();
-            chinese = Application.systemLanguage == SystemLanguage.ChineseTraditional ||
-                Application.systemLanguage == SystemLanguage.Chinese;
+            chinese = initialChinese ?? (Application.systemLanguage == SystemLanguage.ChineseTraditional ||
+                Application.systemLanguage == SystemLanguage.Chinese);
             if(prior!=null)
             {
                 chinese=prior.chinese;

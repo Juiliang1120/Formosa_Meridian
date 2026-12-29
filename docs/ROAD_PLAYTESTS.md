@@ -33,7 +33,7 @@
 
 ## Mac 自動驗收
 
-- **Phase 03 → Build and Review Mac** 先拍原有 22 張固定圖，再執行 8 案。第一案通過時，會在驗收用的頭前溪路網移除原本的圓環和第五支路，實際操作本批路線，拍攝 `10-fifth-種子` 和 `11-circle-種子`，正常共 24 張。第一案失敗時保留原圖及報告，不會再將已知失敗的支路套用到場景。
+- **Phase 03 → Build and Review Mac** 先拍 5 張片頭與選區畫面和原有 22 張固定圖，再執行 8 案。第一案通過時，會在驗收用的頭前溪路網移除原本的圓環和第五支路，實際操作本批路線，拍攝 `10-fifth-種子` 和 `11-circle-種子`，正常共 29 張。第一案失敗時保留原圖及報告，不會再將已知失敗的支路套用到場景。
 - **Phase 02 → Build and Review Mac** 保留 11 張固定圖，另執行 8 案。
 - 自動驗收資料夾位於 Unity 的 `Application.persistentDataPath` 下的 `TrafficReviews` 或 `RoadReviews`，手動測試及 K 匯出在 `RoadTests`。每次另建 UTC 時間資料夾。自動驗收的 ZIP 內除了 JPEG，還有批次總覽、摘要、案例紀錄和本次 Player 操作紀錄，PNG 保留於原資料夾。
 

@@ -13,11 +13,13 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 | [Phase 00 最終驗收報告 PDF](docs/phases/Phase00-acceptance.pdf) | 2026-12-18 | 有條件通過，技術測試 10/10，視覺審查待補 | [環境與效能基準](docs/phases/00.md) |
 | [Phase 01 最終驗收報告 PDF](docs/phases/Phase01-acceptance.pdf) | 2026-12-19 | 有條件通過。Edit Mode 28/28，複驗未再出現兩則訊息，持續追蹤記憶體 | [實機紀錄與複驗結果](docs/phases/01.md#複驗結果) |
 | [Phase 02 最終驗收報告 PDF](docs/phases/Phase02-acceptance.pdf) | 2026-12-20 | 有條件通過。Edit Mode 77/77，Mac 版 11 張畫面與分段拆除流程已確認 | [道路驗收結果](docs/phases/02.md#驗收結果) |
-| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，鋪路測試版離線核心 221/221，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
+| [Phase 03 驗收報告 PDF](docs/phases/Phase03-acceptance.pdf) | 2026-12-27 啟動 | 驗收中。原報告核心 157/157，多岔圓環與感應號誌版 168/168，臺灣道路版 198/198，圓環調整版 200/200，第五條接道調整後 205/205，鋪路測試版離線核心 221/221，選區版離線核心 236/236，待 Unity 與 Mac 實測 | [圓環、四季與號誌模型](docs/phases/03.md#圓環四季與號誌模型) |
 
 ## Phase 03 · 交通模擬（驗收中）
 
-**[新竹・頭前溪](docs/TAIPEI.md)**　預設地圖從新竹市與竹北之間的頭前溪開始。兩座可通車的橋跨過河床與礫洲，北岸有林蔭大道，南岸有沿溪道路。四個聯外入口可逐一拆除、復原。[開場視角](docs/screenshots/phase03-touqian-overview.jpg)
+**[從臺灣選一條河開始](docs/TAIPEI.md)**　片頭可略過。點選新竹頭前溪、臺北淡水河或基隆河大彎，鏡頭會由快到慢推近。比較三地的地形、橋梁、聯外入口和初始資金，按「開始建城」進入所選地圖。[全島選區](docs/screenshots/phase03-welcome.jpg) · [區域特色](docs/screenshots/phase03-region.jpg)（離線示意）
+
+**[新竹・頭前溪](docs/TAIPEI.md)**　頭前溪位於新竹市與竹北之間。兩座可通車的橋跨過河床與礫洲，北岸有林蔭大道，南岸有沿溪道路。四個聯外入口可逐一拆除、復原。[開場視角](docs/screenshots/phase03-touqian-overview.jpg)
 
 ![頭前溪雙橋離線預覽](docs/screenshots/phase03-touqian.jpg)
 
@@ -35,10 +37,10 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 
 [Blender 車款預覽](docs/screenshots/phase03-blender.png) · [跨段停等預覽](docs/screenshots/phase03-queue-seam.png) · [可編輯原檔與匯出說明](ArtSource/README.md)。兩張預覽均為 Blender 離線渲染。
 
-1. 在 Unity 停止播放，選 **Formosa Meridian → Phase 03 → Open Traffic**，按 Play。鏡頭從頭前溪雙橋全景開始，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
+1. 在 Unity 停止播放，選 **Formosa Meridian → Phase 03 → Open Traffic**，按 Play。點選「新竹・頭前溪」再按「開始建城」，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。
 2. 開啟「吸附」，從陸地垂直鋪到邊界虛線。「交通」只顯示入口、在途車輛、均速、排隊和抵達數。按 Q 畫面逆時針轉，E 順時針轉。成功編輯道路後會重新開始測試車流。
 3. **Build Mac Traffic** 為一般版，四季隨日曆改變。**Build Mac Playtest** 產生 `Builds/macOS/Formosa Meridian Playtest.app`。測試版及 Editor 才有「測試功能」分頁，可調車流及預覽四季草地與樹色。「停發」讓車輛跑完行程，「自動」恢復日曆季節。
-4. **Formosa Meridian → Phase 03 → Build and Review Mac** 會建置並啟動測試版，先拍 22 張固定畫面，包含雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。接著執行 8 個變化案例，第一案通過後再拍該組的第五支路和圓環，正常完成共 24 張。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
+4. **Formosa Meridian → Phase 03 → Build and Review Mac** 會建置並啟動測試版，先拍 27 張固定畫面，包含片頭、全島、三個區域的特色、雙橋全景、東側入口、黃燈、左轉箭頭、雙列停等、路口放行、停車彎、地圖切換、無號誌巷口、五岔路口、圓環和四季。接著執行 8 個變化案例，第一案通過後再拍該組的第五支路和圓環，正常完成共 29 張。詳見[試玩、量測與實機驗收](docs/phases/03.md)。
 
 ### 鋪路測試與回報
 

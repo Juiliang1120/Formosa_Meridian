@@ -18,6 +18,7 @@ namespace FormosaMeridian.Foundation
         RoadTool roads;
         SimulationClock clock;
         MapMenu maps;
+        WelcomeView welcome;
         CityRun city;
         CityMap? pending;
         int requestedFrame;
@@ -47,11 +48,19 @@ namespace FormosaMeridian.Foundation
 #if UNITY_EDITOR_OSX || (UNITY_STANDALONE_OSX && !UNITY_EDITOR)
                 MacGestures.Start();
 #endif
-                if(traffic) maps=new MapMenu();
-                Mount(maps?.Atlas.Open(taipei ? CityMap.Keelung : CityMap.Touqian));
-                if(AtlasHud.TestTools && traffic && Array.IndexOf(Environment.GetCommandLineArgs(),"-trafficReview")>=0)
-                    StartCoroutine(ReviewTraffic());
-                else if (AtlasHud.TestTools && !traffic && construction && Array.IndexOf(Environment.GetCommandLineArgs(),"-roadsReview")>=0)
+                if(traffic)
+                {
+                    maps=new MapMenu();
+                    if(!taipei)
+                    {
+                        welcome=new WelcomeView(transform,maps.Atlas);
+                        if(AtlasHud.TestTools && Array.IndexOf(Environment.GetCommandLineArgs(),"-trafficReview")>=0)
+                            StartCoroutine(ReviewTraffic());
+                        return;
+                    }
+                }
+                Mount(maps?.Atlas.Open(CityMap.Keelung));
+                if (AtlasHud.TestTools && !traffic && construction && Array.IndexOf(Environment.GetCommandLineArgs(),"-roadsReview")>=0)
                     StartCoroutine(ReviewRoads());
             }
             catch
@@ -59,6 +68,32 @@ namespace FormosaMeridian.Foundation
                 enabled = false;
                 throw;
             }
+        }
+
+        void WelcomeFrame()
+        {
+            if(welcome.Tick(Time.unscaledDeltaTime))
+            {
+                // Mount only after confirmation, outside UI callbacks and behind the curtain.
+                try
+                {
+                    Mount(maps.Atlas.Open(welcome.Selected));
+                    welcome.Mounted(true);
+                }
+                catch(Exception error)
+                {
+                    Debug.LogException(error);
+                    Unmount();
+                    welcome.Mounted(false);
+                }
+            }
+            if(welcome.Step!=Arrival.Playing) return;
+            welcome.Dispose();
+            welcome=null;
+#if UNITY_EDITOR_OSX || (UNITY_STANDALONE_OSX && !UNITY_EDITOR)
+            MacGestures.Drain();
+#endif
+            previous=sampleTime=Now;
         }
 
         void Mount(CityRun next,AtlasHud prior=null)
@@ -100,7 +135,8 @@ namespace FormosaMeridian.Foundation
             {
                 orbit.View=(new Vector2(240,230),820f,0f,62f);
             }
-            ui=new AtlasHud(document,orbit,land.Overview,command,Select,roads,roadArt,city,maps,prior);
+            if(welcome!=null) orbit.ReducedMotion=welcome.Reduced;
+            ui=new AtlasHud(document,orbit,land.Overview,command,Select,roads,roadArt,city,maps,prior,welcome?.Chinese);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || FORMOSA_MERIDIAN_TEST_TOOLS
             if(editable) AttachTrace();
 #endif
@@ -154,7 +190,7 @@ namespace FormosaMeridian.Foundation
 
         void Select(Vector2 uv)
         {
-            if (reviewing || ui.IsModal || pending.HasValue) return;
+            if (welcome!=null || reviewing || ui.IsModal || pending.HasValue) return;
             if (roads!=null && roads.Active)
             {
                 if (!ui.Hidden && !ui.IsModal) ui.PointRoad(uv,true);
@@ -169,7 +205,7 @@ namespace FormosaMeridian.Foundation
 
         void Command(string id)
         {
-            if (reviewing || pending.HasValue) return;
+            if (welcome!=null || reviewing || pending.HasValue) return;
             if(ui.ChoosingMap && MapMenu.TryTarget(id,out var destination))
             {
                 if(destination!=city.Id)
@@ -220,6 +256,7 @@ namespace FormosaMeridian.Foundation
         System.Numerics.Vector4 seasonMix;
         void LateUpdate()
         {
+            if(ui==null) return;
             // Also runs after the automated review advances the clock.
             double seconds=clock.RenderSeconds;
             var light=new Daylight(seconds);
@@ -235,6 +272,7 @@ namespace FormosaMeridian.Foundation
 
         void Update()
         {
+            if(welcome!=null) { WelcomeFrame(); return; }
             if (reviewing) { ui.Resize(); return; }
             if(pending.HasValue)
             {
@@ -303,6 +341,8 @@ namespace FormosaMeridian.Foundation
             reviewing = false;
             Application.targetFrameRate = priorFrameRate;
             pending=null;
+            welcome?.Dispose();
+            welcome=null;
             Unmount();
             maps?.Dispose();
             maps=null;

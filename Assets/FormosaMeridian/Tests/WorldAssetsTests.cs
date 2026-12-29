@@ -138,6 +138,37 @@ namespace FormosaMeridian.Foundation.Tests
         }
 
         [Test]
+        public void WelcomeArtAndControlsAreAvailableForEveryRegion()
+        {
+            var tree=Resources.Load<VisualTreeAsset>("Atlas/Welcome");
+            Assert.IsNotNull(tree);
+            var root=tree.CloneTree().Q("welcome");
+            Assert.IsNotNull(root);
+            Assert.IsNotNull(Resources.Load<StyleSheet>("Atlas/WelcomeTheme"));
+            Assert.IsNotNull(Resources.Load<Texture2D>("RoadIcons/mark"));
+            var land=Resources.Load<Texture2D>("Atlas/TaiwanRelief");
+            Assert.IsNotNull(land);
+            Assert.AreEqual(2304,land.width);
+            Assert.AreEqual(4096,land.height);
+            Assert.Greater(land.mipmapCount,1);
+            foreach(var (key,id) in MapMenu.Choices)
+            {
+                var button=root.Q<Button>(key);
+                Assert.IsNotNull(button,key);
+                Assert.IsNotNull(button.Q<Label>(key+"Name"));
+                Assert.IsNotNull(button.Q<Label>(key+"Place"));
+                var photo=Resources.Load<Texture2D>("Atlas/Vista"+id);
+                Assert.IsNotNull(photo);
+                Assert.AreEqual(960,photo.width);
+                Assert.AreEqual(464,photo.height);
+            }
+            foreach(var name in new[]{"back","start","prev","next","motion","language","skip"})
+                Assert.IsNotNull(root.Q<Button>(name),name);
+            foreach(var name in new[]{"intro","curtain","taiwan","routes","overview","details","site","vista","gentleBar","waterBar"})
+                Assert.IsNotNull(root.Q(name),name);
+        }
+
+        [Test]
         public void RoadDockAndPreviewResourcesAreAvailable()
         {
             var tree=Resources.Load<VisualTreeAsset>("Atlas/RoadDock");

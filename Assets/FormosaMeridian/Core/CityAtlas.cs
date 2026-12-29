@@ -20,20 +20,26 @@ namespace FormosaMeridian.Foundation
         {
             Id=id;
             Terrain=terrain;
-            Roads=new RoadNetwork(terrain.NaturalHeight);
-            TrafficExample.Build(Roads,id);
+            Roads=InitialRoads(id,terrain);
+            Traffic=new TrafficSimulation(Roads);
+            var scheduler=new TickScheduler();
+            scheduler.EveryTick+=Step;
+            Clock.Stepped+=scheduler.Dispatch;
+        }
+
+        internal static RoadNetwork InitialRoads(CityMap id,RegionMap terrain)
+        {
+            var roads=new RoadNetwork(terrain.NaturalHeight);
+            TrafficExample.Build(roads,id);
             if(id==CityMap.Tamsui)
             {
                 // A playable crossing on the demonstration network, not a surveyed road.
                 var path=new RoadPath();
                 path.Trace(new V(170,-130),null,new V(-RegionMap.Limit,-130),RoadKind.Boulevard,0);
-                var result=Roads.Build(path);
+                var result=roads.Build(path);
                 if(result!=RoadError.None) throw new InvalidOperationException($"Tamsui crossing: {result}");
             }
-            Traffic=new TrafficSimulation(Roads);
-            var scheduler=new TickScheduler();
-            scheduler.EveryTick+=Step;
-            Clock.Stepped+=scheduler.Dispatch;
+            return roads;
         }
 
         void Step(long tick) => Traffic.Step();

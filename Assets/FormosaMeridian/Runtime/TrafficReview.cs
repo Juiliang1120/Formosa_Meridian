@@ -15,6 +15,27 @@ namespace FormosaMeridian.Foundation
                 string folder=Path.Combine(Application.persistentDataPath,"TrafficReviews",
                     DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
                 Directory.CreateDirectory(folder);
+                welcome.Automated=true;
+                while(welcome.Step==Arrival.Intro && welcome.Progress<.54f) yield return null;
+                yield return Capture(folder,"00a-title");
+                while(welcome.Step==Arrival.Intro) yield return null;
+                yield return Capture(folder,"00b-taiwan");
+                foreach(var map in new[]{CityMap.Keelung,CityMap.Tamsui,CityMap.Touqian})
+                {
+                    welcome.Choose(map);
+                    while(welcome.Step==Arrival.Approach) yield return null;
+                    if(welcome.Step!=Arrival.Region || welcome.Selected!=map || maps.Atlas.Visited(map))
+                        throw new InvalidOperationException("Unexpected welcome selection: "+map);
+                    yield return Capture(folder,"00c-"+map);
+                }
+                welcome.StartCity();
+                while(welcome!=null)
+                {
+                    if(welcome.Step==Arrival.Region) throw new InvalidOperationException("Welcome mount failed");
+                    yield return null;
+                }
+                if(city.Id!=CityMap.Touqian || clock.Tick!=0)
+                    throw new InvalidOperationException("Expected a fresh Touqian start");
                 void Run(int seconds)
                 {
                     for(int i=0;i<seconds*10;i++) clock.Advance(100000);
@@ -185,7 +206,8 @@ namespace FormosaMeridian.Foundation
             finally
             {
                 previous=sampleTime=Now;
-                sampleTick=clock.Tick;
+                if(welcome!=null) welcome.Automated=false;
+                sampleTick=clock?.Tick ?? 0;
                 reviewing=false;
             }
         }
