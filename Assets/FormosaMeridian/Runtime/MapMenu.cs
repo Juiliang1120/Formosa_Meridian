@@ -84,9 +84,9 @@ namespace FormosaMeridian.Foundation
 
         string CityName(CityMap id) => id switch
         {
-            CityMap.Tamsui=>L("Taipei · Tamsui River","臺北・淡水河"),
-            CityMap.Keelung=>L("Taipei · Keelung River","臺北・基隆河大彎"),
-            CityMap.Touqian=>L("Hsinchu · Touqian River","新竹・頭前溪"),
+            CityMap.Tamsui=>L("Taipei · Tamsui River","臺北 · 淡水河"),
+            CityMap.Keelung=>L("Taipei · Keelung River","臺北 · 基隆河大彎"),
+            CityMap.Touqian=>L("Hsinchu · Touqian River","新竹 · 頭前溪"),
             _=>throw new ArgumentOutOfRangeException(nameof(id))
         };
 
@@ -115,7 +115,7 @@ namespace FormosaMeridian.Foundation
             foreach(var (button,id) in MapMenu.Choices)
                 labels[button+"Name"].text=CityName(id);
             Text("mapCredit","Taiwan terrain · MOI 20 m DTM (2025) · Open Government Data License 1.0",
-                "臺灣地形・內政部 2025 年 20 公尺數值地形模型・政府資料開放授權條款第 1 版");
+                "臺灣地形 · 內政部 2025 年 20 公尺數值地形模型 · 政府資料開放授權條款第 1 版");
         }
 
         void ShowMaps()

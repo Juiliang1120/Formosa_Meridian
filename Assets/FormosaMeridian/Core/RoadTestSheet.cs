@@ -119,7 +119,7 @@ namespace FormosaMeridian.Foundation
             return $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 {height}' width='1000' height='{height}'>\n"+
                 "<defs><clipPath id='plot'><rect x='12' y='42' width='444' height='166' rx='6'/></clipPath></defs>\n"+
                 $"<rect width='1000' height='{height}' fill='#0c1b25'/>\n"+
-                "<g font-family='Noto Sans TC,Noto Sans CJK TC,PingFang TC,sans-serif' font-size='16' fill='#eff7fa'>\n"+
+                "<g font-family='IBM Plex Sans TC,Noto Sans CJK TC,PingFang TC,sans-serif' font-size='16' fill='#eff7fa'>\n"+
                 "<text x='24' y='45' font-size='25' font-weight='bold'>島嶼經緯　鋪路測試</text>\n"+
                 $"<text x='976' y='44' text-anchor='end'>種子 {seed}　通過 {passed} / {count}</text>\n"+
                 $"<text x='24' y='86' fill='#93b4c6'>既有道路</text><text x='124' y='86' fill='{Built}'>成功鋪設</text>"+

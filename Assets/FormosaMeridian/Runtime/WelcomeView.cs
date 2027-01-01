@@ -63,10 +63,10 @@ namespace FormosaMeridian.Foundation
                 Load<VisualTreeAsset>("Atlas/Welcome").CloneTree(tree);
                 root=tree.Q("welcome");
                 root.styleSheets.Add(Load<StyleSheet>("Atlas/WelcomeTheme"));
-                tc=Load<Font>("Fonts/NotoSansTC");
-                body=Load<Font>("Fonts/Overpass400");
-                heading=Load<Font>("Fonts/Overpass600");
-                bold=Load<Font>("Fonts/Overpass700");
+                tc=Load<Font>("Fonts/IBMPlexSansTC");
+                body=Load<Font>("Fonts/Chivo400");
+                heading=Load<Font>("Fonts/Chivo600");
+                bold=Load<Font>("Fonts/Chivo700");
                 chart=root.Q("chart");
                 overview=root.Q("overview");
                 island=root.Q("taiwan");
@@ -256,7 +256,7 @@ namespace FormosaMeridian.Foundation
             root.Q<Button>("language").text=L("繁中","EN");
             root.Q<Button>("motion").text=Reduced ? L("Motion reduced","已減少動態效果") : L("Reduce motion","減少動態效果");
             root.Q("motion").EnableInClassList("chosen",Reduced);
-            Text("gentleLabel",L("Land ≤ 10% slope","坡度 ≤ 10% 的陸地"));
+            Text("gentleLabel",L("Land ≤ 10% slope","坡度 10% 以下的陸地"));
             Text("waterLabel",L("Water","水域"));
             Text("entrancesLabel",L("Road links","聯外入口"));
             Text("bridgesLabel",L("Bridges","橋梁"));

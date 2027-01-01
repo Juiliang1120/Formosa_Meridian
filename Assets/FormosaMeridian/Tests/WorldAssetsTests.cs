@@ -102,7 +102,7 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsNotNull(root);
             Assert.AreEqual("Formosa Meridian",Application.productName);
             Assert.IsNotNull(root.Q<Label>("gameTitle"));
-            var titleFont=Resources.Load<Font>("Fonts/NotoSansTC");
+            var titleFont=Resources.Load<Font>("Fonts/IBMPlexSansTC");
             Assert.IsNotNull(titleFont);
             foreach(char c in "島嶼經緯") Assert.IsTrue(titleFont.HasCharacter(c),c.ToString());
             Assert.IsNotNull(Resources.Load<StyleSheet>("Atlas/Theme"));
@@ -191,7 +191,7 @@ namespace FormosaMeridian.Foundation.Tests
             var shader=Resources.Load<Shader>("Atlas/Road");
             Assert.IsNotNull(shader);
             Assert.IsFalse(ShaderUtil.ShaderHasError(shader));
-            var font=Resources.Load<Font>("Fonts/NotoSansTC");
+            var font=Resources.Load<Font>("Fonts/IBMPlexSansTC");
             foreach(char c in "林蔭大道辦適合市區幹道可減少空氣污染") Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
 
@@ -251,7 +251,7 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsNotNull(dock.Q<Label>("seasonName"));
             foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})
                 Assert.IsNotNull(dock.Q<Label>(id),id);
-            var font=Resources.Load<Font>("Fonts/NotoSansTC");
+            var font=Resources.Load<Font>("Fonts/IBMPlexSansTC");
             foreach(char c in "交通測試車流停發低一般高車輛均速排隊抵達請先鋪路換一組重跑本組匯出鋪路紀錄種子通過")
                 Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
@@ -263,7 +263,7 @@ namespace FormosaMeridian.Foundation.Tests
             var data=Resources.Load<TextAsset>("Atlas/Taipei");
             Assert.IsNotNull(data);
             Assert.AreEqual(6.01f,new TaiwanTerrain(data.bytes).Elevation(0,0),.001f);
-            var font=Resources.Load<Font>("Fonts/NotoSansTC");
+            var font=Resources.Load<Font>("Fonts/IBMPlexSansTC");
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/FormosaMeridian/Scenes/Touqian.unity"));
             var touqian=Resources.Load<TextAsset>("Atlas/Touqian");
             Assert.IsNotNull(touqian);
@@ -271,7 +271,7 @@ namespace FormosaMeridian.Foundation.Tests
             var tamsui=Resources.Load<TextAsset>("Atlas/Tamsui");
             Assert.IsNotNull(tamsui);
             Assert.AreEqual(2.43f,new TaiwanTerrain(tamsui.bytes,CityMap.Tamsui).Elevation(0,0),.001f);
-            foreach(char c in "臺灣新竹頭前溪竹北原始臺北淡水基隆河大彎地形高程切換地圖繼續遊戲") Assert.IsTrue(font.HasCharacter(c),c.ToString());
+            foreach(char c in "臺灣新竹頭前溪竹北原始 · 島嶼經緯坡度以下的陸地臺北淡水基隆河大彎地形高程切換地圖繼續遊戲") Assert.IsTrue(font.HasCharacter(c),c.ToString());
         }
 
         [Test]
@@ -285,10 +285,12 @@ namespace FormosaMeridian.Foundation.Tests
             }
             foreach (var weight in new[] { "400","","600","700" })
             {
-                Assert.IsNotNull(Resources.Load<Font>("Fonts/Overpass"+weight));
-                var tc = Resources.Load<Font>("Fonts/NotoSansTC"+weight);
+                var latin = Resources.Load<Font>("Fonts/Chivo"+weight);
+                Assert.IsNotNull(latin);
+                foreach (char ch in "Formosa Meridian0123456789$%×−°≤") Assert.IsTrue(latin.HasCharacter(ch),weight+" "+ch);
+                var tc = Resources.Load<Font>("Fonts/IBMPlexSansTC"+weight);
                 Assert.IsNotNull(tc);
-                foreach (char ch in "臺灣新竹頭前溪竹北原始") Assert.IsTrue(tc.HasCharacter(ch),weight+" "+ch);
+                foreach (char ch in "臺灣新竹頭前溪竹北原始 · 島嶼經緯坡度以下的陸地") Assert.IsTrue(tc.HasCharacter(ch),weight+" "+ch);
             }
             Assert.IsNotNull(Resources.Load<Font>("Fonts/OverpassMono400"));
         }

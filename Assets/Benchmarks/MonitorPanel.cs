@@ -88,9 +88,9 @@ namespace FormosaMeridian
             var location = root.Q<Label>("location");
             var tc = Application.systemLanguage == SystemLanguage.ChineseTraditional;
             root.Q<Label>("gameTitle").text = (tc ? "島嶼經緯" : Application.productName) + "   /   00";
-            var latin = Resources.Load<Font>("Fonts/Overpass");
+            var latin = Resources.Load<Font>("Fonts/Chivo");
             var mono = Resources.Load<Font>("Fonts/OverpassMono");
-            var local = tc ? Resources.Load<Font>("Fonts/NotoSansTC") : latin;
+            var local = tc ? Resources.Load<Font>("Fonts/IBMPlexSansTC") : latin;
             foreach (var label in root.Query<Label>().ToList())
             {
                 label.style.unityFontDefinition = StyleKeyword.None;

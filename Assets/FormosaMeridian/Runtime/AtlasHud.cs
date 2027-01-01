@@ -222,14 +222,14 @@ namespace FormosaMeridian.Foundation
             foreach (var button in tools.Values) Apply(button);
             void Apply(TextElement e)
             {
-                if (e.ClassListContains("debug") || (roads!=null && e is Label && e.ClassListContains("number")))
+                if (e.ClassListContains("debug"))
                     StyleText(e,"OverpassMono",400);
                 else
                 {
                     bool tc = e == tools["language"] ? !chinese : chinese && !e.ClassListContains("number");
                     int weight = e.ClassListContains("heading") || e.ClassListContains("title") ? 600 :
                         e is Button || e.ClassListContains("number") ? 500 : 400;
-                    StyleText(e,tc ? "NotoSansTC" : "Overpass",tc && (roads!=null || e.name=="gameTitle") ? 500 : weight);
+                    StyleText(e,tc ? "IBMPlexSansTC" : "Chivo",tc && (roads!=null || e.name=="gameTitle") ? 500 : weight);
                 }
             }
             displayedMinute = -1;
@@ -249,22 +249,22 @@ namespace FormosaMeridian.Foundation
                 line.AddToClassList("sample");
                 var legend = new Label(role+"   /   "+weight);
                 legend.AddToClassList("legend");
-                StyleText(legend,"Overpass",500);
+                StyleText(legend,"Chivo",500);
                 var sample = new Label(text);
                 sample.AddToClassList(token);
                 StyleText(sample,family,weight);
                 line.Add(legend); line.Add(sample); list.Add(line);
             }
-            Line("Display","display",Application.productName,"Overpass",700);
-            Line("Heading 1","h1","頭前溪  ·  竹北","NotoSansTC",700);
-            Line("Heading 2","h2","Harbour District","Overpass",600);
-            Line("Heading 3","h3","地形勘查  ·  Terrain","NotoSansTC",600);
-            Line("Body","body","城市規劃與交通運輸  ·  12.8 km","NotoSansTC",400);
-            Line("Toolbar","toolbar","Map layers   /   Overview","Overpass",500);
-            Line("Caption","caption","觀景台  ·  Elevation 168 m","NotoSansTC",400);
-            Line("Numeric","kpi","$1,024,830   +4.8%","Overpass",700);
-            Line("Road","road","濱海大道  ·  Coast Avenue","NotoSansTC",500);
-            Line("District","district","South Bank","Overpass",600);
+            Line("Display","display",Application.productName,"Chivo",700);
+            Line("Heading 1","h1","頭前溪  ·  竹北","IBMPlexSansTC",700);
+            Line("Heading 2","h2","Harbour District","Chivo",600);
+            Line("Heading 3","h3","地形勘查  ·  Terrain","IBMPlexSansTC",600);
+            Line("Body","body","城市規劃與交通運輸  ·  12.8 km","IBMPlexSansTC",400);
+            Line("Toolbar","toolbar","Map layers   /   Overview","Chivo",500);
+            Line("Caption","caption","觀景台  ·  Elevation 168 m","IBMPlexSansTC",400);
+            Line("Numeric","kpi","$1,024,830   +4.8%","Chivo",700);
+            Line("Road","road","濱海大道  ·  Coast Avenue","IBMPlexSansTC",500);
+            Line("District","district","South Bank","Chivo",600);
             Line("Debug","debug","0123456789   ms   Hz   MiB","OverpassMono",400);
         }
 
