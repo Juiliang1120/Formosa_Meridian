@@ -1,6 +1,6 @@
 # 《島嶼經緯》Formosa Meridian
 
-以臺灣河川、城鎮與交通為主題的原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)與[專案狀態](docs/PROJECT_STATUS.md)。
+以臺灣河川、城鎮與交通為主題的原創城市模擬專案。Phase 02 道路建造有條件通過，Phase 03 交通模擬正進行最終驗收。請先讀[開發規範](AGENTS.md)、[專案狀態](docs/PROJECT_STATUS.md)及[美術指南](docs/ART_DIRECTION.md)。
 
 Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設定或切換地圖時，標題會隨介面語言顯示「島嶼經緯」或「Formosa Meridian」。程式碼與場景位於 `Assets/FormosaMeridian/`。
 
@@ -29,7 +29,7 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 
 **[Phase 03.2 交通號誌與多車通行](docs/phases/03.md#交通號誌與多車通行)**　按重設視角，放大頭前溪北岸東側十字路口。選「測試功能 → 車流 → 高」，可觀察對向同時直行、黃燈清空和兩列停等。[日間近景](docs/screenshots/phase032-signals.jpg) · [夜間路口](docs/screenshots/phase032-night.jpg)
 
-**[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[舊版車隊預覽](docs/screenshots/phase031-queues.jpg) · [Claude 美術交接](docs/PHASE03_1_ART_HANDOFF.md)
+**[Phase 03.1 多車道行駛](docs/phases/03.md#多車道行駛)**　四線道與林蔭大道可分兩列行駛、提前選道和縮道合流。[舊版車隊預覽](docs/screenshots/phase031-queues.jpg) · [03.1 美術交接紀錄](docs/PHASE03_1_ART_HANDOFF.md)
 
 **Formosa Meridian → Phase 03 → Build Mac Traffic** 將新竹・頭前溪、臺北・淡水河、臺北・基隆河大彎包在同一個 `Builds/macOS/Formosa Meridian.app`。點左下角地名或「設定 → 切換地圖」，再選地形縮圖。切回時會接續本次遊戲的進度，退出 App 後會重置。[地圖操作、2025 年圖資與淡水河離線預覽](docs/TAIPEI.md)
 

@@ -1,6 +1,8 @@
 # 《島嶼經緯》Formosa Meridian｜Claude 協作規範
 
-適用於 [Juiliang1120/cities_skyline](https://github.com/Juiliang1120/cities_skyline)。
+適用於 [Juiliang1120/Formosa_Meridian](https://github.com/Juiliang1120/Formosa_Meridian)。
+
+**美術任務先讀[《島嶼經緯》美術指南](docs/ART_DIRECTION.md)。** 以頭前溪雙橋、臺灣街景與現行遠近景漸變為準。舊版青嶼灣與 Phase 03.1 交接僅供歷史比對。
 
 **工作內容、優先順序和負責人都由使用者決定。** Claude 與 Codex 沒有固定分工。兩者都可以依指派處理美術、程式、介面、測試或文件。
 
