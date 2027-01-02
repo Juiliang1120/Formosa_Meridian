@@ -10,7 +10,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs.LowLevel.Unsafe;
 #endif
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     public enum Mode { Managed, BurstSerial, Jobs, BurstJobs, EcsChunks }
 

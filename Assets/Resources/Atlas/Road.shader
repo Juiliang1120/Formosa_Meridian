@@ -1,4 +1,4 @@
-Shader "Metropolis/Road"
+Shader "Formosa Meridian/Road"
 {
     SubShader
     {
@@ -17,6 +17,7 @@ Shader "Metropolis/Road"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Atmosphere.hlsl"
+            #include "DetailFade.hlsl"
             struct VertexInput { float3 position : POSITION; float4 tint : COLOR; float3 data : TEXCOORD0; };
             struct Varyings
             {
@@ -40,7 +41,7 @@ Shader "Metropolis/Road"
                 int kind=(int)round(data.x);
                 if(kind==0) return rgb;
                 float dist=distance(_WorldSpaceCameraPos,world);
-                if(kind==5) return AerialPerspective(Leaves(rgb,world,data.yz),dist);
+                if(kind==5) return AerialPerspective(Leaves(rgb,world,data.yz,0.),dist);
 
                 float2 p=world.xz;
                 float shade=ShadeAt(p);
@@ -73,16 +74,18 @@ Shader "Metropolis/Road"
                     float2 coverage=joint*saturate(.025/span);
                     rgb*=.91+.085*stone.r+.045*Detail(p*.45).b-.16*max(coverage.x,coverage.y);
                 }
-                else if(kind==3) rgb*=.88+.19*Detail(p*3.).g;
+                else if(kind==3) rgb=Grass(rgb,Detail(p*.047).z)*(.88+.19*Detail(p*3.).g);
                 else if(kind==4) light=lerp(light,float3(1.,1.,1.),.10+.19*(1.-_AtlasSun.w));
                 // Soft sky fill keeps the street hierarchy readable in moonlight.
                 float night=1.-_AtlasSun.w;
+                if(kind==4) light+=float3(.27,.16,.06)*night;
                 if(kind==1 || kind==2) light+=float3(.145,.133,.099)*night;
                 return AerialPerspective(rgb*light,dist);
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
+                if (i.data.x > 6.5) ApplyDetailFade(i.position.xy,i.data.y);
                 float3 rgb=saturate(RoadColour(i.tint.rgb,i.world,i.data));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     rgb=SRGBToLinear(rgb);

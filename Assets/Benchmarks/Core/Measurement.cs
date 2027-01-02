@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     // Read the current process's combined user and kernel CPU time. On Darwin
     // use the process clock directly, avoiding Mono's per-thread enumeration.

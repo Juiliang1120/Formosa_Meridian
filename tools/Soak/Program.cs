@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
-using Metropolis;
+using FormosaMeridian;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Length != 2 || !int.TryParse(args[0], out int seconds) || seconds < 1 || seconds > 3600)

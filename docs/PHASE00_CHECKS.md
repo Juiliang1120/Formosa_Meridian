@@ -6,7 +6,7 @@
 兩輪長測完成後，只需在 Unity 6.0（6000.0.85f2）的 Test Runner 執行一次。無需開啟 Profiler、建立新場景或再跑 15 分鐘。
 
 1. 在 GitHub Desktop 同步 main。確認 Unity 開啟同一份專案，停止播放，等待編譯完成，保持 Burst Compilation 開啟。
-2. 進入 Window → General → Test Runner → EditMode，清除搜尋和篩選。確認 Metropolis.Tests 下有 10 項，按 Run All。若只看到 5 或 8 項，先核對專案路徑、更新狀態與 Console。
+2. 進入 Window → General → Test Runner → EditMode，清除搜尋和篩選。確認 FormosaMeridian.Tests 下有 10 項，按 Run All。若只看到 5 或 8 項，先核對專案路徑、更新狀態與 Console。
 3. 完成後按 Export Results，保留完整 XML。即使有失敗或 Inconclusive 也請匯出。若無法編譯，保留第一條紅色錯誤及檔名、行號。
 
 |測試|項數|通過條件|
@@ -16,7 +16,7 @@
 |ReleasesResourcesAfterValidationFailure|1|五種模式都在預定的網格項目觸發驗證錯誤，釋放後可安全再次 Dispose|
 |WorkerExecutionsOverlap|2|每種模式四個獨立批次都通過輸出驗證，且各模式至少一批觀察到兩條以上 Worker 的執行區間重疊|
 
-目標為 Metropolis.Tests 的 10 項全部 Passed，沒有失敗、跳過或未定。先前只有 5 項的 XML 無法替代這次結果。
+目標為 FormosaMeridian.Tests 的 10 項全部 Passed，沒有失敗、跳過或未定。先前只有 5 項的 XML 無法替代這次結果。
 
 **重疊證據**　每個批次使用 10 萬筆網格。Editor 測試在原本的 ParallelBurst 或 Chunks 運算前後，各向同一個原子計數器取一次序號。每筆或每個 chunk 都有獨立的紀錄位置。完成後以事件先後還原區間，排除主執行緒索引 0，同一 Worker 的重疊區間只算一次。每批獨立計算峰值，Console 的 `worker peaks per dispatch` 會列出四個數字。四批都缺乏重疊證據時會回報 Inconclusive。
 
@@ -24,7 +24,7 @@
 
 ## 其他診斷工具
 
-下列兩項檢查從 Unity 頂端 Metropolis 選單執行。先停止播放並等待編譯完成。若 Profiler 有想保留的舊錄製，先用儲存圖示存檔。新錄製會占用 Profiler 的循環緩衝區。請分開跑這兩項，長測時可關閉 Profiler。
+下列兩項檢查從 Unity 頂端 Formosa Meridian 選單執行。先停止播放並等待編譯完成。若 Profiler 有想保留的舊錄製，先用儲存圖示存檔。新錄製會占用 Profiler 的循環緩衝區。請分開跑這兩項，長測時可關閉 Profiler。
 
 ## 1. Run Editor Checks
 
@@ -39,7 +39,7 @@
 
 ## 2. Run Mac Soak (15 min)
 
-Build Profiles 選擇 macOS、Apple Silicon。選單會在 `Builds/macOS/MetropolisSoak.app` 建置並啟動獨立測試，不覆寫原有的 `Metropolis.app`。若未自動啟動，可在 Finder 雙擊新程式。長測程式會顯示 900 秒進度，原本的 85 筆測試仍由 Build Mac Benchmark 建置。
+Build Profiles 選擇 macOS、Apple Silicon。選單會在 `Builds/macOS/Formosa Meridian Soak.app` 建置並啟動獨立測試，不覆寫原有的 `Formosa Meridian Benchmark.app`。若未自動啟動，可在 Finder 雙擊新程式。長測程式會顯示 900 秒進度，原本的 85 筆測試仍由 Build Mac Benchmark 建置。
 
 接上電源，把 Mac 放在通風的硬質平面，保持測試視窗在前景、避免休眠及同時編譯。需要停止時按 Command + Q。若單次運算片段或兩次運算間的停頓超過 5 秒，程式會停止並記錄異常。如果出現明顯過熱或系統不穩定，請立即停止。程式讀得到 macOS 熱狀態時，達到 serious 或 critical 會停止。未取得數值時仍應注意散熱。
 
@@ -59,7 +59,7 @@ M4 已完成複測。新版使用 Mono 與 macOS 程序 CPU 時鐘，90 段各�
 macOS Editor 和 Player 的 CPU 計時改用 [Apple 程序時鐘](https://github.com/apple-oss-distributions/Libc/blob/main/gen/clock_gettime.c#L94-L99)，以整個程序的使用者與核心 CPU 時間計算單核心百分比。Tick 和片段經過時間仍由 Stopwatch 量測，工作量和取樣頻率維持原設定。
 
 1. 保留舊結果。在 GitHub Desktop 的 main 上 Fetch 並 Pull，等待 Unity 編譯完成。讓 Mac 恢復平常溫度，沿用首輪的供電、視窗與建置設定。
-2. 停止播放，從 Metropolis → Run Mac Soak (15 min) 重新建置執行。直接開啟原有的 .app 會使用舊程式。
+2. 停止播放，從 Formosa Meridian → Run Mac Soak (15 min) 重新建置執行。直接開啟原有的 .app 會使用舊程式。
 3. 保留最新的 `player-soak.json`。新版 `cpuClock` 應為 `clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)`，`backend` 記錄編譯後端，`slicesByWindow` 記錄每段片段數。完整結果應有 90 個正數片段計數、90 個熱狀態和 90 列量測。若中途停止，保留 error 與已完成的資料。
 4. 比對兩輪的相鄰 RSS 增量中位數、後半段趨勢、Unity 已配置量，以及各模式前後 5 段的效能與熱狀態。若仍持續增加，另用 Instruments 的 VM Tracker 或 Allocations 追查增長類型。即使增長消失，也只能支持計時路徑影響量測的假設。
 
@@ -69,8 +69,8 @@ macOS Editor 和 Player 的 CPU 計時改用 [Apple 程序時鐘](https://github
 
 |環境|Finder 路徑|資料夾開頭|
 |---|---|---|
-|Editor|`~/Library/Application Support/DefaultCompany/cities_skyline/Benchmarks/`|Checks-|
-|Player|`~/Library/Application Support/com.DefaultCompany.cities-skyline/Benchmarks/`|Soak-|
+|Editor|`~/Library/Application Support/DefaultCompany/Formosa Meridian/Benchmarks/`|Checks-|
+|Player|以 Player 顯示的 `Application.persistentDataPath/Benchmarks/` 為準|Soak-|
 
 ## Linux 共用核心交叉檢查
 

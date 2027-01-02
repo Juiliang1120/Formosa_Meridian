@@ -2,30 +2,30 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Metropolis • 效能測試</title>
+<title>島嶼經緯 Formosa Meridian • 效能測試</title>
 <style>
-@font-face{font-family:Overpass;src:url(../Assets/Resources/Fonts/Overpass.ttf)}
+@font-face{font-family:Chivo;src:url(../Assets/Resources/Fonts/Chivo.ttf)}
 @font-face{font-family:Mono;src:url(../Assets/Resources/Fonts/OverpassMono.ttf)}
-@font-face{font-family:TC;src:url(../Assets/Resources/Fonts/NotoSansTC.ttf)}
-*{box-sizing:border-box}body{margin:0;background:#111820;color:#f2f5f7;font:16px Overpass,TC}
+@font-face{font-family:TC;src:url(../Assets/Resources/Fonts/IBMPlexSansTC.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#111820;color:#f2f5f7;font:16px Chivo,TC}
 main{width:min(1100px,94%);margin:4vh auto}
 header,nav,.meta{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
 header{padding-bottom:16px;border-bottom:1px solid #344351;color:#78afc8;letter-spacing:2px}
 header b{margin-left:auto;color:#65c99a;font:14px Mono,TC;letter-spacing:0}
-h1{font:28px Overpass,TC;margin:24px 0 4px}
+h1{font:28px Chivo,TC;margin:24px 0 4px}
 p,.meta,footer{color:#a4b1be;font-size:14px;line-height:1.6}
 nav{gap:6px;margin:24px 0 16px}
-button{font:15px Overpass,TC;background:#1c2630;border:1px solid #364958;color:#cdd9e2;padding:8px 14px;border-radius:4px;cursor:pointer}
+button{font:15px Chivo,TC;background:#1c2630;border:1px solid #364958;color:#cdd9e2;padding:8px 14px;border-radius:4px;cursor:pointer}
 button:hover{border-color:#78afc8}button[aria-pressed=true]{background:#78afc8;color:#111820}
 section{background:#1c2630;padding:20px;border-top:2px solid #78afc8}
-h2{font:18px Overpass,TC;margin:0 0 14px}
+h2{font:18px Chivo,TC;margin:0 0 14px}
 .row{display:grid;grid-template-columns:120px 1fr 110px;align-items:center;gap:12px;font:14px Mono,TC;margin-top:14px}
 .row span:last-child{text-align:right}
 .track{background:#263340}.fill{height:12px;background:#78afc8}
 .table{overflow:auto}
 table{font:14px Mono,TC;width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
 td,th{padding:14px 8px;border-bottom:1px solid #30404f}
-th{color:#a4b1be;font:13px Overpass,TC}
+th{color:#a4b1be;font:13px Chivo,TC}
 td:first-child,th:first-child{text-align:left}footer{margin:20px 0}
 @media(max-width:580px){main{margin:16px auto}section{padding:12px}.row{grid-template-columns:86px 1fr 80px;gap:6px;font-size:12px}header{font-size:13px}header b{margin-left:0}button{padding:7px 10px}}
 @media(max-width:760px){
@@ -34,11 +34,11 @@ tr{display:grid;grid-template-columns:repeat(3,1fr);padding:12px 0;border-bottom
 td{display:block;padding:0;border:none;text-align:left;font-size:13px}
 td:first-child{grid-column:span 2;color:#78afc8;font-size:16px}
 td:nth-child(2){text-align:right}td:nth-child(2):after{content:" ticks"}
-td:nth-child(n+3):before{content:attr(data-key);display:block;color:#a4b1be;font:12px Overpass,TC}
+td:nth-child(n+3):before{content:attr(data-key);display:block;color:#a4b1be;font:12px Chivo,TC}
 }
 </style>
 <main>
-<header><svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 26V4L17 18L31 4V26M10 26V20L17 26L24 20V26"/></svg> METROPOLIS　/　00 <b>✓　已驗證 · A-CLR</b></header>
+<header><svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="17" cy="14" r="12"/><ellipse cx="17" cy="14" rx="5" ry="12"/><path d="M5 14h24M7 8h20M7 20h20"/></svg> 島嶼經緯　Formosa Meridian　/　00 <b>✓　已驗證 · A-CLR</b></header>
 <h1>模擬核心效能</h1>
 <div id="meta" class="meta"></div>
 <nav aria-label="測試規模"></nav>

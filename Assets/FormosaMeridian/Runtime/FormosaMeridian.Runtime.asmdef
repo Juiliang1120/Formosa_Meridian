@@ -1,0 +1,4 @@
+{
+  "name": "FormosaMeridian.Runtime",
+  "references": ["FormosaMeridian.Core", "Unity.InputSystem"]
+}

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     // Use one timeline per dispatch (event order) or profiler capture (ms).
     // Nested markers on one thread count once. Touching intervals do not overlap.

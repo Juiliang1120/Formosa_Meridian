@@ -1,18 +1,34 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
   <ui:VisualElement name="dock">
     <ui:VisualElement name="trafficTray" class="row">
-      <ui:Label name="flowTitle"/>
-      <ui:Button name="flowOff"/><ui:Button name="flowLight"/><ui:Button name="flowNormal"/><ui:Button name="flowHeavy"/>
+      <ui:Label name="flowTitle"/><ui:Label name="flowValue" class="number"/>
       <ui:Label name="carsTitle"/><ui:Label name="carsValue" class="number"/>
       <ui:Label name="speedTitle"/><ui:Label name="speedValue" class="number"/>
       <ui:Label name="queueTitle"/><ui:Label name="queueValue" class="number"/>
       <ui:Label name="arrivalsTitle"/><ui:Label name="arrivalsValue" class="number"/>
+    </ui:VisualElement>
+    <ui:VisualElement name="testTray">
+      <ui:VisualElement class="row">
+        <ui:VisualElement name="testFlow" class="row">
+          <ui:Label name="testFlowTitle"/>
+          <ui:Button name="flowOff"/><ui:Button name="flowLight"/><ui:Button name="flowNormal"/><ui:Button name="flowHeavy"/>
+        </ui:VisualElement>
+        <ui:Label name="testSeasonTitle"/>
+        <ui:Button name="seasonPreview"/><ui:Button name="season1"/><ui:Button name="season2"/><ui:Button name="season3"/><ui:Button name="season0"/>
+      </ui:VisualElement>
+      <ui:VisualElement name="roadTests" class="row">
+        <ui:Label name="roadTestTitle"/>
+        <ui:Button name="roadBatch"/><ui:Button name="roadRetry"/>
+        <ui:Label name="roadResult" class="grow"/>
+        <ui:Button name="roadLog"/>
+      </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="roadTray" class="row">
       <ui:Button name="road0" class="option thumbnail"><ui:VisualElement name="road0Art" picking-mode="Ignore" class="art"/><ui:Label name="road0Caption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="road1" class="option thumbnail"><ui:VisualElement name="road1Art" picking-mode="Ignore" class="art"/><ui:Label name="road1Caption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="road2" class="option thumbnail"><ui:VisualElement name="road2Art" picking-mode="Ignore" class="art"/><ui:Label name="road2Caption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="road3" class="option thumbnail"><ui:VisualElement name="road3Art" picking-mode="Ignore" class="art"/><ui:Label name="road3Caption" picking-mode="Ignore" /></ui:Button>
+      <ui:Button name="roundabout" class="option thumbnail"><ui:VisualElement name="roundaboutArt" picking-mode="Ignore" class="art"/><ui:Label name="roundaboutCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="straight" class="option"><ui:VisualElement name="straightArt" picking-mode="Ignore" class="art"/><ui:Label name="straightCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="curve" class="option"><ui:VisualElement name="curveArt" picking-mode="Ignore" class="art"/><ui:Label name="curveCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="chain" class="option"><ui:VisualElement name="chainArt" picking-mode="Ignore" class="art"/><ui:Label name="chainCaption" picking-mode="Ignore" /></ui:Button>
@@ -47,6 +63,7 @@
       <ui:Button name="power" class="category"><ui:VisualElement name="powerArt" picking-mode="Ignore" class="art"/><ui:Label name="powerCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="water" class="category"><ui:VisualElement name="waterArt" picking-mode="Ignore" class="art"/><ui:Label name="waterCaption" picking-mode="Ignore" /></ui:Button>
       <ui:Button name="trees" class="category"><ui:VisualElement name="treesArt" picking-mode="Ignore" class="art"/><ui:Label name="treesCaption" picking-mode="Ignore" /></ui:Button>
+      <ui:Button name="testTools"/>
       <ui:Button name="demo" class="category"><ui:VisualElement name="demoArt" picking-mode="Ignore" class="art"/><ui:Label name="demoCaption" picking-mode="Ignore" /></ui:Button>
       </ui:VisualElement>
       <ui:VisualElement name="layers" class="row side">
@@ -67,7 +84,7 @@
         <ui:Button name="max" text="8×" class="number speed"/>
         <ui:Label name="time" class="number"/><ui:Label name="date"/>
       </ui:VisualElement>
-      <ui:VisualElement class="row" name="seasonBlock"><ui:VisualElement name="sunArt" class="art" picking-mode="Ignore"/><ui:Label name="season"/></ui:VisualElement>
+      <ui:VisualElement class="row" name="seasonBlock"><ui:VisualElement name="sunArt" class="art" picking-mode="Ignore"/><ui:Label name="seasonName"/></ui:VisualElement>
       <ui:VisualElement class="row" name="demand"><ui:Label name="demandTitle"/>
         <ui:VisualElement class="row demand"><ui:Label name="demand0"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand0"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand1"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand1"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand2"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand2"/></ui:VisualElement></ui:VisualElement><ui:VisualElement class="row demand"><ui:Label name="demand3"/><ui:VisualElement class="track"><ui:VisualElement class="dot demand3"/></ui:VisualElement></ui:VisualElement>
       </ui:VisualElement>

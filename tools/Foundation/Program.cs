@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.Globalization;
-using Metropolis.Foundation;
+using FormosaMeridian.Foundation;
 using V = System.Numerics.Vector2;
 
 static class Program
@@ -46,7 +46,7 @@ static class Program
         mesh.Render(graph,false);
         Require(mesh.Vertices.Count>0 && mesh.Indices.TrueForAll(i=>i>=0 && i<mesh.Vertices.Count),"Road mesh");
         Require(graph.Undo() && graph.Undo() && graph.Edges.Count==0 && graph.Funds==1000000,"Undo");
-        Console.WriteLine("PASS Jade Inlet road construction, rejection, topology, mesh indices and rollback");
+        Console.WriteLine("PASS procedural fixture road construction, rejection, topology, mesh indices and rollback");
     }
 
     static void CheckBridge(RegionMap map)
@@ -161,9 +161,15 @@ static class Program
         Console.WriteLine($"PASS {trips} trips arrived after closing departures");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if(args.Length>0 && (args[0]=="--road-tests" || args[0]=="--road-replay"))
+        {
+            try { Environment.ExitCode=RoadChecks.Run(args); }
+            catch(Exception e) { Console.Error.WriteLine(e.Message); Environment.ExitCode=1; }
+            return;
+        }
         var clock = new SimulationClock();
         var scheduler = new TickScheduler();
         long steps=0, slow=0;
@@ -201,6 +207,23 @@ static class Program
         CheckBridge(map);
         CheckTraffic();
         CheckLocalMeshes(map);
+        if(args.Length==0)
+        {
+            RoadChecks.CheckRecorder();
+            Environment.ExitCode=RoadChecks.Run(new[]{"--road-tests"});
+        }
+        if(Array.IndexOf(args,"--clearance")>=0) RoadClearance.Check(Array.IndexOf(args,"--skew")>=0);
+        if(Array.IndexOf(args,"--multilane")>=0)
+        {
+            TrafficReplay.Check();
+            TrafficReplay.CheckLocalStreet();
+        }
+        if(Array.IndexOf(args,"--roundabouts")>=0)
+        {
+            TrafficReplay.Check(1);
+            TrafficReplay.Check(2);
+            TrafficReplay.CheckManyArms();
+        }
         var second = new RegionMap();
         int wet=0, dry=0;
         float min=float.MaxValue, max=float.MinValue;

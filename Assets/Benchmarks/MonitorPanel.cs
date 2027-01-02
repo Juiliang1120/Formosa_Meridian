@@ -8,7 +8,7 @@ using UnityEngine.Profiling;
 using UnityEngine.UIElements;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
-namespace Metropolis
+namespace FormosaMeridian
 {
     [Serializable]
     public class UnityReport
@@ -29,7 +29,7 @@ namespace Metropolis
     [RequireComponent(typeof(UIDocument))]
     public sealed class MonitorPanel : MonoBehaviour
     {
-#if METROPOLIS_SOAK && !UNITY_EDITOR
+#if FORMOSA_MERIDIAN_SOAK && !UNITY_EDITOR
         PlayerSoak soak;
 
         void OnDisable() => soak?.Dispose();
@@ -87,16 +87,16 @@ namespace Metropolis
             var metrics = root.Q<Label>("metrics");
             var location = root.Q<Label>("location");
             var tc = Application.systemLanguage == SystemLanguage.ChineseTraditional;
-            var latin = Resources.Load<Font>("Fonts/Overpass");
+            root.Q<Label>("gameTitle").text = (tc ? "島嶼經緯" : Application.productName) + "   /   00";
+            var latin = Resources.Load<Font>("Fonts/Chivo");
             var mono = Resources.Load<Font>("Fonts/OverpassMono");
-            var local = tc ? Resources.Load<Font>("Fonts/NotoSansTC") : latin;
+            var local = tc ? Resources.Load<Font>("Fonts/IBMPlexSansTC") : latin;
             foreach (var label in root.Query<Label>().ToList())
             {
                 label.style.unityFontDefinition = StyleKeyword.None;
-                label.style.unityFont = label.ClassListContains("data") ? mono :
-                    label.ClassListContains("brand") ? latin : local;
+                label.style.unityFont = label.ClassListContains("data") ? mono : local;
             }
-#if METROPOLIS_SOAK && !UNITY_EDITOR
+#if FORMOSA_MERIDIAN_SOAK && !UNITY_EDITOR
             yield return RunSoak(tc, root.Q<Label>("title"), status, current, metrics, location);
 #else
             root.Q<Label>("title").text = tc ? "模擬效能測試" : "Simulation benchmark";

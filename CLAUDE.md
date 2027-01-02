@@ -1,4 +1,4 @@
-# Project Metropolis｜Claude 協作規範
+# 《島嶼經緯》Formosa Meridian｜Claude 協作規範
 
 適用於 [Juiliang1120/cities_skyline](https://github.com/Juiliang1120/cities_skyline)。
 
@@ -33,8 +33,8 @@ git worktree list
 **新任務範例**　以下以 `example-task` 代表示範用的任務名稱。請換成此次指派的任務名稱，並確認本機和遠端都沒有同名分支。若與 Codex 共用同一份 clone，從倉庫根目錄執行下列指令。讓 Unity Hub 開啟新的工作目錄，保留原目錄供其他人使用。
 
 ```bash
-git worktree add --no-track -b claude/example-task ../metropolis-claude-example-task origin/staging
-cd ../metropolis-claude-example-task
+git worktree add --no-track -b claude/example-task ../formosa-meridian-claude-example-task origin/staging
+cd ../formosa-meridian-claude-example-task
 git status --short --branch
 git rev-parse HEAD origin/staging
 ```
@@ -51,7 +51,7 @@ git diff --stat origin/staging...HEAD
 git log --oneline origin/staging..HEAD
 ```
 
-遇到衝突先釐清雙方意圖，涉及共用檔案時與負責人協調。同步後重跑相關測試。使用者授權推送後，才執行 `git push -u origin claude/example-task`，其他任務請替換分支名。獲准開 PR 時，確認 GitHub 顯示 **base = staging、compare = claude/example-task**。不要自行合併 PR、強制推送、改寫共用歷史或刪除其他分支。推送、開 PR、合併與批准新階段各自依使用者授權執行。
+遇到衝突先釐清雙方意圖，涉及共用檔案時與負責人協調。同步後重跑相關測試。使用者已授權自行推送獨立任務分支。交付時執行 `git push -u origin claude/example-task`，將範例替換為自己的任務分支名，並核對遠端提交，無需逐次確認。獲准開 PR 時，確認 GitHub 顯示 **base = staging、compare = claude/example-task**。不要自行合併 PR、強制推送、改寫共用歷史或刪除其他分支。開 PR、合併與進入新階段仍須分別取得使用者授權。
 
 ## 3. 任務分配與協調
 
@@ -71,8 +71,8 @@ git log --oneline origin/staging..HEAD
 ## 4. 驗證與回報
 
 - **雲端**　在目前任務的 checkout 執行 `bash tools/cloud.sh test` 和 `bash tools/cloud.sh run runs/verification`。先檢查腳本實際進入的目錄。若腳本固定切至另一份專案，請在自己的 worktree 根目錄、相同 .NET 環境下改用下列等效指令。
-- **Unity**　依 README 執行 Edit Mode Tests、Benchmark 與 Player 測試。用 **Metropolis → Phase 03 → Open Traffic** 進入 Play 模式。確認三張地圖切換、道路與橋梁、暫停及 1×／2×／8× 高車流運作。檢查近、中、遠景及清晨、正午、傍晚、夜間的建築接地、穿模、陰影與 LOD 跳變。
-- **Mac**　使用 **Metropolis → Phase 03 → Build Mac Traffic**。完整 `.app` 放在 `Builds/macOS/`。目標為 16 GB M4 MacBook Air、ARM64、Metal、Retina。區分雲端測試、Editor 與實機 Player 的結果。缺少環境時明列未測項目，保留錯誤，勿降低驗收門檻。
+- **Unity**　依 README 執行 Edit Mode Tests、Benchmark 與 Player 測試。用 **Formosa Meridian → Phase 03 → Open Traffic** 進入 Play 模式。確認三張地圖切換、道路與橋梁、暫停及 1×／2×／8× 高車流運作。檢查近、中、遠景及清晨、正午、傍晚、夜間的建築接地、穿模、陰影與 LOD 跳變。
+- **Mac**　使用 **Formosa Meridian → Phase 03 → Build Mac Traffic**。完整 `.app` 放在 `Builds/macOS/`。目標為 16 GB M4 MacBook Air、ARM64、Metal、Retina。區分雲端測試、Editor 與實機 Player 的結果。缺少環境時明列未測項目，保留錯誤，勿降低驗收門檻。
 
 ```bash
 dotnet build tools/Bench -c Release --disable-build-servers

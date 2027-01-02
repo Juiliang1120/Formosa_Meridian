@@ -1,4 +1,4 @@
-Shader "Metropolis/FleetFinish"
+Shader "Formosa Meridian/FleetFinish"
 {
     SubShader
     {
@@ -16,7 +16,11 @@ Shader "Metropolis/FleetFinish"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Atmosphere.hlsl"
+            #include "DetailFade.hlsl"
             float4 _Paint;
+            UNITY_INSTANCING_BUFFER_START(Detail)
+                UNITY_DEFINE_INSTANCED_PROP(float, _DetailFade)
+            UNITY_INSTANCING_BUFFER_END(Detail)
             struct Attributes
             {
                 float3 position : POSITION;
@@ -29,6 +33,7 @@ Shader "Metropolis/FleetFinish"
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 normal : TEXCOORD1;
+                float fade : TEXCOORD2;
                 float4 tint : COLOR;
             };
             Varyings Vert(Attributes v)
@@ -39,10 +44,12 @@ Shader "Metropolis/FleetFinish"
                 o.position = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.tint = v.tint;
+                o.fade = UNITY_ACCESS_INSTANCED_PROP(Detail, _DetailFade);
                 return o;
             }
             half4 Frag(Varyings v) : SV_Target
             {
+                ApplyDetailFade(v.position.xy,v.fade);
                 float3 n = normalize(v.normal);
                 float3 eye = GetWorldSpaceNormalizeViewDir(v.world);
                 float3 sun = _AtlasSun.xyz;
@@ -60,6 +67,14 @@ Shader "Metropolis/FleetFinish"
                 if (kind == 4)
                     lit = lerp(rgb*.68,float3(1,.25,.18),_Paint.a);
                 if (kind == 5) lit = rgb;
+                // Flower and seed sprays turn back to leaves between seasons.
+                if (kind >= 6)
+                {
+                    float bloom = kind == 7 ? _AtlasSeason.z : kind == 8 ? _AtlasSeason.w : 0.;
+                    float3 baseLeaf = kind == 7 || kind == 8 ? float3(.39,.53,.22) : rgb;
+                    float3 crown = Leaves(baseLeaf,v.world,n.xz,kind == 9 ? 1. : 0.);
+                    lit = lerp(crown,lit,bloom);
+                }
                 lit = AerialPerspective(lit,distance(_WorldSpaceCameraPos,v.world));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     lit = SRGBToLinear(saturate(lit));

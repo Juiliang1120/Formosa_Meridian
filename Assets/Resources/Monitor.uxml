@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:VisualElement class="panel">
-        <ui:Label text="METROPOLIS   /   00" class="brand"/>
+        <ui:Label name="gameTitle" text="Formosa Meridian   /   00" class="brand"/>
         <ui:Label name="title" class="title"/>
         <ui:Label name="state" class="state"/>
         <ui:Label name="case" class="data"/>
