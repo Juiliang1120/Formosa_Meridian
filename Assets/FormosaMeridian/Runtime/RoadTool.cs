@@ -69,7 +69,7 @@ namespace FormosaMeridian.Foundation
             streets.Rebuild(batches);
         }
 
-        public void Submit(Camera camera) => streets.Submit(camera);
+        public void Submit(Camera camera,float delta) => streets.Submit(camera,delta);
 
         public void Dispose()
         {

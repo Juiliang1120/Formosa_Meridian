@@ -267,7 +267,7 @@ namespace FormosaMeridian.Foundation
             else seasonMix=System.Numerics.Vector4.Lerp(seasonMix,weights,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
             Shader.SetGlobalVector(Season,new Vector4(seasonMix.X,seasonMix.Y,seasonMix.Z,seasonMix.W));
             land.Animate(seconds,light);
-            roads?.Submit(orbit.ViewCamera);
+            roads?.Submit(orbit.ViewCamera,reviewing || orbit.ReducedMotion ? -1 : Time.unscaledDeltaTime);
             vehicles?.Submit();
         }
 
@@ -298,7 +298,7 @@ namespace FormosaMeridian.Foundation
             if(flow!=null)
             {
                 flow.Synchronize();
-                vehicles.Draw(flow,(float)clock.Alpha,orbit.Eye);
+                vehicles.Draw(flow,(float)clock.Alpha,orbit.Eye,orbit.ReducedMotion ? -1 : dt);
             }
             frames++;
             if (now-sampleTime < 250000) return;

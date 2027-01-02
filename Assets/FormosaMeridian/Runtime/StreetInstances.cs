@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
-using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace FormosaMeridian.Foundation
@@ -11,27 +9,23 @@ namespace FormosaMeridian.Foundation
     // including lighter copies of the five tree species for the planning view.
     internal sealed class StreetInstances : IDisposable
     {
-        const int Pole=(int)RoadGeometry.Prop.Pole, Garden=(int)RoadGeometry.Prop.Garden;
-        const int Distant=Garden+1, Batch=511;
-        readonly Mesh[] meshes=new Mesh[Distant+Pole];
-        readonly int[] counts=new int[Distant+Pole];
-        readonly Matrix4x4[][] buffers=new Matrix4x4[Distant+Pole][];
+        const int Species=(int)RoadGeometry.Prop.Garden, Distant=Species+1;
+        readonly Mesh[] meshes=new Mesh[Distant+Species];
+        readonly DetailBatch[] draws=new DetailBatch[Distant+Species];
         readonly List<(int model,Vector3 point,Matrix4x4 matrix)> sites=new List<(int,Vector3,Matrix4x4)>();
-        readonly bool instanced=SystemInfo.supportsInstancing;
+        DetailTransition[] detail=Array.Empty<DetailTransition>();
         readonly Plane[] planes=new Plane[6];
         readonly Material material;
-        readonly RenderParams draw;
 
         public StreetInstances()
         {
             var paint=Resources.Load<Material>("Atlas/FleetPaint");
             if(!paint || !paint.shader.isSupported) throw new InvalidOperationException("Street shader unavailable");
-            material=new Material(paint) { enableInstancing=instanced };
-            draw=new RenderParams(material) { shadowCastingMode=ShadowCastingMode.Off, lightProbeUsage=LightProbeUsage.Off };
+            material=new Material(paint) { enableInstancing=SystemInfo.supportsInstancing };
             try
             {
                 BlenderFleet.ReadStreets("StreetProps",meshes,0);
-                for(int i=0;i<buffers.Length;i++) buffers[i]=new Matrix4x4[Batch];
+                for(int i=0;i<draws.Length;i++) draws[i]=new DetailBatch(material,meshes[i],511);
             }
             catch { Dispose(); throw; }
         }
@@ -46,31 +40,34 @@ namespace FormosaMeridian.Foundation
                     var rotation=Quaternion.Euler(0,prop.Yaw*Mathf.Rad2Deg,0);
                     sites.Add(((int)prop.Kind,p,Matrix4x4.TRS(p,rotation,Vector3.one*prop.Scale)));
                 }
+            if(detail.Length<sites.Count) detail=new DetailTransition[sites.Capacity];
+            else Array.Clear(detail,0,sites.Count);
         }
 
-        public void Submit(Camera camera)
+        public void Submit(Camera camera,float delta)
         {
             if(sites.Count==0) return;
             GeometryUtility.CalculateFrustumPlanes(camera,planes);
+            foreach(var group in draws) group.Clear();
             var eye=camera.transform.position;
-            foreach(var site in sites)
+            for(int i=0;i<sites.Count;i++)
             {
-                int i=site.model;
-                float distance=(site.point-eye).sqrMagnitude;
-                if(i==Pole && distance>450*450) continue;
-                if(!GeometryUtility.TestPlanesAABB(planes,new Bounds(site.point+Vector3.up*5,Vector3.one*16))) continue;
-                if(i<Pole && distance>185*185) i+=Distant;
-                buffers[i][counts[i]++]=site.matrix;
-                if(counts[i]==Batch) Flush(i);
+                var site=sites[i];
+                if(!GeometryUtility.TestPlanesAABB(planes,new Bounds(site.point+Vector3.up*5,Vector3.one*16)))
+                {
+                    detail[i]=default;
+                    continue;
+                }
+                if(site.model==(int)RoadGeometry.Prop.Garden)
+                {
+                    draws[site.model].Add(site.matrix,0);
+                    continue;
+                }
+                float blend=detail[i].Tree((site.point-eye).sqrMagnitude,delta);
+                if(blend<1) draws[site.model].Add(site.matrix,blend);
+                if(blend>0) draws[site.model+Distant].Add(site.matrix,-blend);
             }
-            for(int i=0;i<counts.Length;i++) if(counts[i]>0) Flush(i);
-        }
-
-        void Flush(int i)
-        {
-            if(instanced) Graphics.RenderMeshInstanced(draw,meshes[i],0,buffers[i],counts[i]);
-            else for(int j=0;j<counts[i];j++) Graphics.RenderMesh(draw,meshes[i],0,buffers[i][j]);
-            counts[i]=0;
+            foreach(var group in draws) group.Submit();
         }
 
         public void Dispose()

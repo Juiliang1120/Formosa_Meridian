@@ -1089,6 +1089,79 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.AreEqual(east+northStreet+northAvenue,sim.Count);
         }
 
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        public void VehicleFadesAreTimeBasedAndCrossBothBoundaries(int fps)
+        {
+            var fade=new DetailTransition();
+            float dt=1f/fps;
+            Assert.AreEqual(0,fade.Vehicle(60*60,dt));
+            int frames=fps*3/10;
+            float before=0;
+            for(int i=1;i<=frames*2;i++)
+            {
+                float level=fade.Vehicle(230*230,dt);
+                Assert.GreaterOrEqual(level,before);
+                Assert.LessOrEqual(level-before,1.51f/frames);
+                if(i==frames) Assert.AreEqual(1,level,.0001f);
+                before=level;
+            }
+            Assert.AreEqual(2,before,.0001f);
+            Assert.AreEqual(2,fade.Vehicle(150*150,dt),.0001f);
+            for(int i=1;i<=frames*2;i++) before=fade.Vehicle(42*42,dt);
+            Assert.AreEqual(0,before,.0001f);
+            Assert.AreEqual(0,fade.Vehicle(100*100,dt),.0001f);
+        }
+
+        [Test]
+        public void TreeFadeReversesWithoutJumpingOrChattering()
+        {
+            var fade=new DetailTransition();
+            Assert.AreEqual(0,fade.Tree(100*100,.05f));
+            float step=fade.Tree(210*210,.05f);
+            Assert.That(step,Is.InRange(.07f,.08f));
+            float next=fade.Tree(184*184,.05f);
+            Assert.Greater(next,step);
+            Assert.AreEqual(next,fade.Tree(140*140,0));
+            Assert.AreEqual(step,fade.Tree(140*140,.05f),.0001f);
+            Assert.AreEqual(0,fade.Tree(187*187,.05f),.0001f);
+            Assert.AreEqual(1,fade.Tree(210*210,-1));
+            Assert.AreEqual(0,fade.Tree(184*184,-1));
+            Assert.AreEqual(2,fade.Vehicle(240*240,-1));
+            Assert.AreEqual(0,fade.Vehicle(92*92,-1));
+        }
+
+        [Test]
+        public void BlendedCarsHaveOneShadowAndComplementaryDetailMasks()
+        {
+            var mesh=new RoadGeometry(new RegionMap());
+            var car=new VehiclePose(V.Zero,V.UnitY,0,0);
+            foreach(float level in new[]{0f,.25f,1,1.75f,2})
+            for(int id=0;id<VehicleModels.Count;id++)
+            {
+                mesh.Clear();
+                VehicleModels.AppendBlended(mesh,id,level,car,0,0);
+                int shadow=0,positive=0,negative=0;
+                foreach(var v in mesh.Vertices)
+                {
+                    if(v.Alpha<255) { shadow++; Assert.AreEqual(0,v.SurfaceData.X); }
+                    else if(v.SurfaceData.X>0) positive++;
+                    else negative++;
+                }
+                Assert.AreEqual(4,shadow);
+                Assert.AreEqual(level>1 && level<2,positive>0);
+                Assert.AreEqual(level>0,negative>0);
+                for(int k=6;k<mesh.Indices.Count;k++)
+                {
+                    int index=mesh.Indices[k];
+                    if(index<4 || index>=mesh.Vertices.Count) Assert.Fail("Vehicle mesh crossed the shadow boundary");
+                    float fade=mesh.Vertices[index].SurfaceData.X;
+                    if(System.Math.Abs(fade)!=(level>1 ? level-1 : level)) Assert.Fail("Unmatched cutoff");
+                }
+            }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void FleetGeometryFitsTheTrafficEnvelopeAndUsesValidIndices(bool detailed)

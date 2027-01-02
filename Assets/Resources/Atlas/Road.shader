@@ -17,6 +17,7 @@ Shader "Formosa Meridian/Road"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Atmosphere.hlsl"
+            #include "DetailFade.hlsl"
             struct VertexInput { float3 position : POSITION; float4 tint : COLOR; float3 data : TEXCOORD0; };
             struct Varyings
             {
@@ -84,6 +85,7 @@ Shader "Formosa Meridian/Road"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                if (i.data.x > 6.5) ApplyDetailFade(i.position.xy,i.data.y);
                 float3 rgb=saturate(RoadColour(i.tint.rgb,i.world,i.data));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     rgb=SRGBToLinear(rgb);

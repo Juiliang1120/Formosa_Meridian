@@ -25,8 +25,8 @@ def finish(name, key):
         if key in FRUIT:
             return 8
         return 9 if name in ('banyan', 'camphor', 'blackboard') else 6
-    if name in ('wind-garden', 'pole'):
-        return 5 if key == 'light' else 0
+    if name == 'wind-garden':
+        return 0
     return {'mint': 1, 'blue': 1, 'glass': 2, 'chrome': 3, 'red': 4, 'light': 5}.get(key, 0)
 
 
@@ -114,5 +114,5 @@ def pack(filename, models):
 
 if __name__ == '__main__':
     pack('TaiwanFleet.bytes', [('scooter', False), ('blue-truck', False)])
-    pack('StreetProps.bytes', [(n, False) for n in TREES+['pole', 'wind-garden']] +
+    pack('StreetProps.bytes', [(n, False) for n in TREES+['wind-garden']] +
          [(n, True) for n in TREES])

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using UnityEngine;
-using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace FormosaMeridian.Foundation
@@ -12,17 +11,14 @@ namespace FormosaMeridian.Foundation
         const int PassengerBodies=4;
         readonly Mesh[] bodies=new Mesh[PassengerBodies+2];
         readonly Material material;
-        readonly Matrix4x4[][] instances=new Matrix4x4[VehicleModels.Count*2][];
-        readonly RenderParams[] draws=new RenderParams[VehicleModels.Count*2];
-        readonly int[] counts=new int[VehicleModels.Count*2];
-        readonly bool instanced=SystemInfo.supportsInstancing;
+        readonly DetailBatch[] draws=new DetailBatch[VehicleModels.Count*2];
 
         public BlenderFleet()
         {
             var template=Resources.Load<Material>("Atlas/FleetPaint");
             var asset=Resources.Load<TextAsset>("Atlas/Fleet");
             if(!asset || !template || !template.shader.isSupported) throw new InvalidOperationException("Fleet resources unavailable");
-            material=new Material(template) { enableInstancing=instanced };
+            material=new Material(template) { enableInstancing=SystemInfo.supportsInstancing };
             try
             {
                 using var input=new BinaryReader(new MemoryStream(asset.bytes,false));
@@ -35,9 +31,7 @@ namespace FormosaMeridian.Foundation
                     int rgb=VehicleModels.Paint(i/2);
                     var props=new MaterialPropertyBlock();
                     props.SetVector("_Paint",new Vector4((rgb>>16)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,i%2));
-                    draws[i]=new RenderParams(material) { matProps=props, shadowCastingMode=ShadowCastingMode.Off,
-                        lightProbeUsage=LightProbeUsage.Off };
-                    instances[i]=new Matrix4x4[TrafficSimulation.Capacity];
+                    draws[i]=new DetailBatch(material,bodies[VehicleModels.Style(i/2)],TrafficSimulation.Capacity,props);
                 }
             }
             catch { Dispose(); throw; }
@@ -82,26 +76,17 @@ namespace FormosaMeridian.Foundation
             return mesh;
         }
 
-        public void Clear() => Array.Clear(counts,0,counts.Length);
+        public void Clear() { foreach(var group in draws) group.Clear(); }
 
-        public void Add(int id,in VehiclePose pose,float ground,float slope)
+        public void Add(int id,in VehiclePose pose,float ground,float slope,float fade)
         {
             int group=(id%VehicleModels.Count)*2+(pose.Speed<.5f?1:0);
             var p=new Vector3(pose.Position.X,ground+pose.Level+.31f,pose.Position.Y);
             var f=new Vector3(pose.Forward.X,slope,pose.Forward.Y);
-            instances[group][counts[group]++]=Matrix4x4.TRS(p,Quaternion.LookRotation(f),Vector3.one);
+            draws[group].Add(Matrix4x4.TRS(p,Quaternion.LookRotation(f),Vector3.one),fade);
         }
 
-        public void Submit()
-        {
-            for(int i=0;i<counts.Length;i++)
-            {
-                if(counts[i]==0) continue;
-                var mesh=bodies[VehicleModels.Style(i/2)];
-                if(instanced) Graphics.RenderMeshInstanced(draws[i],mesh,0,instances[i],counts[i]);
-                else for(int j=0;j<counts[i];j++) Graphics.RenderMesh(draws[i],mesh,0,instances[i][j]);
-            }
-        }
+        public void Submit() { foreach(var group in draws) group.Submit(); }
 
         public void Dispose()
         {

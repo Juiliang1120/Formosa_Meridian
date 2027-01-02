@@ -404,7 +404,7 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.AreEqual(edges,net.Edges.Count);
         }
 
-        [TestCase("StreetProps",12)]
+        [TestCase("StreetProps",11)]
         [TestCase("TaiwanFleet",2)]
         public void StreetCatalogContainsCompleteIndexedMeshes(string key,int count)
         {
@@ -417,7 +417,7 @@ namespace FormosaMeridian.Foundation.Tests
                 Assert.That(n,Is.InRange(3,65535));
                 Assert.That(size,Is.InRange(3,300000));
                 Assert.AreEqual(0,size%3);
-                if(model>=7) Assert.Less(size/3,200);
+                if(model>=6) Assert.Less(size/3,200);
                 for(int i=0;i<n;i++)
                 {
                     float x=data.ReadSingle(),y=data.ReadSingle(),z=data.ReadSingle();

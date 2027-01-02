@@ -166,14 +166,12 @@ namespace FormosaMeridian.Foundation.Tests
             var shape=new RoadGeometry(new RegionMap()) { InstancedStreets=true };
             shape.Render(net,false);
             var props=shape.Props.ToArray();
-            for(int i=0;i<=5;i++) Assert.IsTrue(props.Any(p=>(int)p.Kind==i));
-            Assert.AreEqual(shape.Canopies.Count,props.Count(p=>p.Kind!=RoadGeometry.Prop.Pole));
+            for(int i=0;i<5;i++) Assert.IsTrue(props.Any(p=>(int)p.Kind==i));
+            Assert.AreEqual(shape.Canopies.Count,props.Length);
             foreach(var p in props)
             {
+                Assert.That((int)p.Kind,Is.InRange(0,4));
                 Assert.AreEqual(8*.87,Math.Abs(p.Point.Y),.01);
-                if(p.Kind!=RoadGeometry.Prop.Pole) continue;
-                Assert.Greater(p.Point.Y*MathF.Sin(p.Yaw),0);
-                Assert.IsTrue(shape.Canopies.All(c=>V.Distance(p.Point,c.Point)>6));
             }
             shape.Render(net,false);
             CollectionAssert.AreEqual(props,shape.Props);

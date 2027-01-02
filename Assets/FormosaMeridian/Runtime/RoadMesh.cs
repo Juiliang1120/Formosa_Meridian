@@ -54,7 +54,7 @@ namespace FormosaMeridian.Foundation
             {
                 vertices.Add(new Vector3(v.Point.X,v.Y,v.Point.Y));
                 int finish=preview ? 0 : traffic ? (v.Alpha==255 ? 7 : 0) : v.Finish;
-                surface.Add(new Vector3(finish,v.LeafDirection.X,v.LeafDirection.Y));
+                surface.Add(new Vector3(finish,v.SurfaceData.X,v.SurfaceData.Y));
                 int rgb=preview || traffic || v.Foliage ? v.Rgb : SurfaceColor(v.Rgb);
                 colors.Add(new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,v.Alpha));
             }

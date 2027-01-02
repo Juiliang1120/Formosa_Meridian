@@ -16,7 +16,11 @@ Shader "Formosa Meridian/FleetFinish"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Atmosphere.hlsl"
+            #include "DetailFade.hlsl"
             float4 _Paint;
+            UNITY_INSTANCING_BUFFER_START(Detail)
+                UNITY_DEFINE_INSTANCED_PROP(float, _DetailFade)
+            UNITY_INSTANCING_BUFFER_END(Detail)
             struct Attributes
             {
                 float3 position : POSITION;
@@ -29,6 +33,7 @@ Shader "Formosa Meridian/FleetFinish"
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 normal : TEXCOORD1;
+                float fade : TEXCOORD2;
                 float4 tint : COLOR;
             };
             Varyings Vert(Attributes v)
@@ -39,10 +44,12 @@ Shader "Formosa Meridian/FleetFinish"
                 o.position = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.tint = v.tint;
+                o.fade = UNITY_ACCESS_INSTANCED_PROP(Detail, _DetailFade);
                 return o;
             }
             half4 Frag(Varyings v) : SV_Target
             {
+                ApplyDetailFade(v.position.xy,v.fade);
                 float3 n = normalize(v.normal);
                 float3 eye = GetWorldSpaceNormalizeViewDir(v.world);
                 float3 sun = _AtlasSun.xyz;

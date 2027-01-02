@@ -14,16 +14,23 @@ namespace FormosaMeridian.Foundation
             public readonly int Rgb;
             public readonly byte Alpha;
             internal readonly int Plane;
-            public readonly V LeafDirection;
+            // UV payload shared by foliage direction and vehicle detail fading.
+            public readonly V SurfaceData;
+            public V LeafDirection => Foliage ? SurfaceData : default;
             public readonly bool Foliage, Emissive;
             public Vertex(V point,float y,int rgb,byte alpha,int plane=-1,bool emissive=false)
             {
                 Point=point; Y=y; Rgb=rgb; Alpha=alpha; Plane=plane;
-                LeafDirection=default; Foliage=false; Emissive=emissive;
+                SurfaceData=default; Foliage=false; Emissive=emissive;
             }
             internal Vertex(V point,float y,int rgb,V direction) : this(point,y,rgb,255)
             {
-                LeafDirection=direction; Foliage=true;
+                SurfaceData=direction; Foliage=true;
+            }
+
+            internal Vertex(V point,float y,int rgb,byte alpha,float fade) : this(point,y,rgb,alpha)
+            {
+                SurfaceData=new V(fade,0);
             }
 
             // Small material index for the shared road draw. Guides and the
@@ -263,10 +270,8 @@ namespace FormosaMeridian.Foundation
                     else Double(stop-solid,stop,divider,Stripe);
                     Dashes(s>0 ? start+solid : start,s>0 ? stop : stop-solid,divider,Stripe);
                 }
-                bool trees=kind==RoadKind.Street||median;
-                bool poles=InstancedStreets && s>0 && level==0 && kind!=RoadKind.Alley;
-                if(trees || poles)
-                    PlantRow(a+(from.Degree>=3 ? 6 : 0),b-(to.Degree>=3 ? 10 : 0),side*.87f,closed,trees,poles);
+                if(kind==RoadKind.Street||median)
+                    PlantRow(a+(from.Degree>=3 ? 6 : 0),b-(to.Degree>=3 ? 10 : 0),side*.87f,closed);
             }
             if(median)
             {
@@ -313,7 +318,7 @@ namespace FormosaMeridian.Foundation
 
         // Measure tree spacing along the sidewalk itself: the inside of a
         // turn is shorter than its centreline, especially on boulevards.
-        void PlantRow(float start,float end,float offset,bool closed,bool trees,bool poles)
+        void PlantRow(float start,float end,float offset,bool closed)
         {
             if(end<=start) return;
             float total=0;
@@ -328,31 +333,21 @@ namespace FormosaMeridian.Foundation
             }
             float spacing=closed ? total/Math.Max(1,MathF.Round(total/14)) : 14;
             float next=closed ? spacing*.5f : 8;
-            // Put the first pole between the first pair of trees, then every
-            // third gap. Sample on the sidewalk so inside turns retain spacing.
-            float pole=poles ? next+spacing*.5f : float.PositiveInfinity;
-            if(!trees) next=float.PositiveInfinity;
             float travelled=0;
             previous=ribbon.At(start).Offset(offset);
             float station=start;
-            for(int i=first;i<ribbon.Count && Math.Min(next,pole)<total-3;i++)
+            for(int i=first;i<ribbon.Count && next<total-3;i++)
             {
                 float stop=Math.Min(end,ribbon.Distance(i));
                 V p=ribbon.Distance(i)>=end ? ribbon.At(end).Offset(offset) : ribbon[i].Offset(offset);
                 float step=V.Distance(previous,p);
-                while(Math.Min(next,pole)<Math.Min(travelled+step,total-3))
+                while(next<travelled+step && next<total-3)
                 {
-                    bool utility=pole<next;
-                    float t=(Math.Min(next,pole)-travelled)/step;
-                    if(utility) pole+=3*spacing;
-                    else next+=spacing;
-                    float d=station+(stop-station)*t;
-                    if(ribbon[i].Deck.Weight!=0 || ribbon[i-1].Deck.Weight!=0 || ReservedForParking(d)) continue;
-                    V at=V.Lerp(previous,p,t);
-                    if(!utility) { Tree(at,level,true); continue; }
-                    V inward=ribbon.At(d).Centre-at;
-                    Props.Add(new Planting(Prop.Pole,at,map.Surface(at.X,at.Y)+RoadLift+.1f,
-                        1,MathF.Atan2(-inward.Y,inward.X)));
+                    float t=(next-travelled)/step;
+                    if(ribbon[i].Deck.Weight==0 && ribbon[i-1].Deck.Weight==0 &&
+                        !ReservedForParking(station+(stop-station)*t))
+                        Tree(V.Lerp(previous,p,t),level,true);
+                    next+=spacing;
                 }
                 travelled+=step;
                 station=stop;

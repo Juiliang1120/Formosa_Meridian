@@ -1,35 +1,4 @@
-import {band,box,cyl,cone,oval,tube,torus,exportModel} from './model.mjs';
-
-function pole() {
-  cone('concrete',[0,0,0],.193,.103,10.3,16);
-  cyl('rubber',[0,0,1.005],.199,2.01);
-  for(let i=0;i<5;i++) band(.201+i*.40);
-  for (const z of [2.035,4.28,5.08,6.4,7.28,8.62,9.88]) cyl('steel',[0,0,z],.204-.007*z,.092);
-  box('teal',[0,.17,2.61],[.215,.06,.294],.016);
-  for(let j=0;j<3;j++) box('light',[0,.205,2.68-j*.071],[.131,.01,.023]);
-  for(const z of [8.62,9.88]) {
-    box('steel',[0,.188,z],[2.39,.145,.138]);
-    for(const x of [-1.02,-.391,.391,1.02]) {
-      cyl('dark',[x,.188,z+.203],.046,.304,'z',8);
-      for(let j=0;j<3;j++) cone('dark',[x,.188,z+.128+.067*j],.105,.057,.061,10);
-    }
-    for(const s of [-1,1]) tube('steel',[[0,.129,z-.755],[s*.948,.194,z]],.035);
-  }
-  for(const s of [-1,1]) {
-    const x=s*.49;
-    for(const z of [6.4,7.28]) box('steel',[x*.67,0,z],[.581,.102,.118]);
-    cyl('839591',[x,0,6.797],.314,1.039);
-    for(const z of [6.314,7.13,7.336]) cyl('steel',[x,0,z],.341,.064);
-    cyl('dark',[x,0,7.5],.067,.277,'z',8);
-    tube('rubber',[[x,0,7.59],[s*.716,0,7.9],[s*.954,.188,8.421],[s*1.02,.188,8.948]],.022);
-    tube('rubber',[[x,.24,6.85],[s*.36,.32,5.902],[0,.156,6.388]],.022);
-  }
-  tube('steel',[[0,0,5.08],[.872,0,5.87],[1.993,0,6.154]],.062);
-  tube('steel',[[0,0,4.285],[.88,0,5.88]],.035);
-  box('steel',[2.079,0,6.129],[.799,.312,.135],.054,[0,-8,0]);
-  box('light',[2.097,0,6.045],[.669,.244,.078],.029,[0,-8,0]);
-  exportModel('pole');
-}
+import {box,cyl,oval,tube,torus,exportModel} from './model.mjs';
 
 function garden() {
   const pt=(r,t,z)=>[r*Math.cos(t),r*Math.sin(t),z];
@@ -66,5 +35,4 @@ function garden() {
   }
   exportModel('wind-garden');
 }
-pole();
 garden();

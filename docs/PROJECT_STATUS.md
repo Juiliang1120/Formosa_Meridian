@@ -5,7 +5,7 @@
 |正式名稱|《島嶼經緯》Formosa Meridian。Unity 選單與產品名稱為 Formosa Meridian，程式識別名稱為 `FormosaMeridian`。|
 |Current Phase|03 交通模擬，最終驗收進行中。待 Unity 與 Mac 複驗及使用者核准|
 |開場選區|[臺灣地形圖、片頭與三個區域](TAIPEI.md)。各區資料由初始地形和路網計算。選區版離線核心在 .NET 8 與 Unity 隨附 Mono 各 236/236，待 Unity 及 Mac 複驗。|
-|臺灣道路|[斜交四岔圓環](TAIWAN_ROADS.md#斜交四岔圓環)與[九款臺灣街景模型](../ArtSource/Streetscape/README.md)已接入遊戲。離線核心在 .NET 8 與 Unity 隨附 Mono 各通過 249/249，668 組路口、19,742 條路徑通過鋪面檢查。待 Unity 及 Mac 實機複驗。|
+|臺灣道路|[斜交四岔圓環](TAIWAN_ROADS.md#斜交四岔圓環)與[車輛及行道樹遠近景漸變](../ArtSource/Streetscape/README.md#遠近景切換)已接入遊戲。電線桿移至[電力系統素材](../ArtSource/Power/README.md)，停止沿道路生成。.NET 8 和 Unity 隨附 Mono 各通過 254/254 項離線核心測試。待 Unity 及 Mac 實機複驗。|
 |鋪路測試|[八案變化測試與手動重播](ROAD_PLAYTESTS.md)。測試版按 K 儲存遊戲畫面與該地圖操作。「換一組」使用新種子，「重跑本組」重現上次案例。多岔路口增測第三條支路改建圓環，種子 20261230 離線通過 10,000 案。待 Mac 驗證 27 張固定圖及 2 張變化圖。|
 |本輪試玩|Q 逆時針、E 順時針，修正近直線誤判。圓環移至道路。Build Mac Playtest 提供「測試功能」，一般版的交通只顯示統計，季節隨日曆自動變化。[Mac 截圖分享](../README.md#分享-mac-截圖)|
 |地圖主題|以臺灣為背景。[新竹・頭前溪](TAIPEI.md)取代青嶼灣，頭前溪開場有兩座跨溪橋與四個聯外入口。臺北兩圖也可直接開局。城鎮建築與交流道尚未實作。|

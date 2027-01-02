@@ -7,7 +7,7 @@ namespace FormosaMeridian.Foundation
     public sealed partial class RoadGeometry
     {
         // Mesh order in StreetProps.bytes. Positions are in world metres, yaw in radians.
-        public enum Prop { Banyan, Camphor, Flame, Blackboard, Goldenrain, Pole, Garden }
+        public enum Prop { Banyan, Camphor, Flame, Blackboard, Goldenrain, Garden }
         public readonly struct Planting
         {
             public readonly Prop Kind;

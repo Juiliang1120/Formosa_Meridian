@@ -29,22 +29,42 @@ namespace FormosaMeridian.Foundation
 
         public static void Append(RoadGeometry batch,int id,bool detailed,in VehiclePose car,float ground,float slope,bool shadowOnly=false)
         {
-            var model=(detailed?near:far)[id%Count];
-            int start=batch.Vertices.Count;
+            AppendPart(batch,(detailed?near:far)[id%Count],car,ground,slope,0,shadowOnly,false);
+        }
+
+        // Level zero has an instanced body. Emit just one contact shadow for
+        // the whole blend, regardless of which mesh is currently fading in.
+        public static void AppendBlended(RoadGeometry batch,int id,float level,in VehiclePose car,float ground,float slope)
+        {
+            int index=id%Count;
+            if(level<=1)
+                AppendPart(batch,near[index],car,ground,slope,-level,level==0,false);
+            else
+            {
+                if(level<2) AppendPart(batch,near[index],car,ground,slope,level-1,false,false);
+                AppendPart(batch,far[index],car,ground,slope,1-level,false,level<2);
+            }
+        }
+
+        static void AppendPart(RoadGeometry batch,Model model,in VehiclePose car,float ground,float slope,
+            float fade,bool shadowOnly,bool skipShadow)
+        {
+            int first=skipShadow ? 4 : 0;
+            int start=batch.Vertices.Count-first;
             V f=car.Forward, r=new V(f.Y,-f.X);
             // Road surface lift is .28 m. Keep a small clearance on sampled slopes.
             float y=ground+car.Level+.31f;
             // The first quad is the contact shadow, shared with the Blender close-up.
             int count=shadowOnly?4:model.Vertices.Length;
-            for(int i=0;i<count;i++)
+            for(int i=first;i<count;i++)
             {
                 var v=model.Vertices[i];
                 V pos=car.Position+r*v.Point.X+f*v.Point.Y;
                 int color=v.Rgb==Tail && car.Speed<.5f ? 0xff4537 : v.Rgb;
-                batch.Vertices.Add(new RoadGeometry.Vertex(pos,y+v.Y+v.Point.Y*slope,color,v.Alpha));
+                batch.Vertices.Add(new RoadGeometry.Vertex(pos,y+v.Y+v.Point.Y*slope,color,v.Alpha,i<4 ? 0f : fade));
             }
             int size=shadowOnly?6:model.Indices.Length;
-            for(int i=0;i<size;i++) batch.Indices.Add(start+model.Indices[i]);
+            for(int i=skipShadow ? 6 : 0;i<size;i++) batch.Indices.Add(start+model.Indices[i]);
         }
 
         // Bake bevels, window trim and face lighting once, outside the rendering loop.
