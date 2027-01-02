@@ -366,6 +366,78 @@ namespace FormosaMeridian.Foundation.Tests
             }
         }
 
+        [Test]
+        public void TouqianDiagonalUsesOneCircularCurbAndRestoresBothJunctions()
+        {
+            var city=new CityAtlas(key=>SurveyBytes(key)).Open(CityMap.Touqian);
+            var net=city.Roads;
+            V south=new V(104,-578),north=new V(-160,620);
+            var link=new RoadPath();
+            link.Trace(south,null,north,RoadKind.Boulevard,0);
+            Assert.AreEqual(RoadError.None,net.Build(link));
+            int edges=net.Edges.Count;
+            foreach(var centre in new[]{south,north})
+            {
+                var node=net.JunctionNear(centre,1);
+                Assert.AreEqual(centre==south ? 4 : 5,node.Degree);
+                Assert.IsTrue(net.ToggleRoundabout(node));
+                Assert.AreEqual(2,node.CircleLanes);
+                Assert.Greater(node.CircleRadius,30);
+                Assert.AreEqual(node.CircleRadius+8,node.CircleSetback,.01f);
+                Assert.AreSame(node,net.RoundaboutAt(centre-V.UnitX*28));
+                Assert.AreEqual(edges,net.Edges.Count);
+            }
+            var shape=new RoadGeometry(city.Terrain) { InstancedStreets=true };
+            shape.Render(net,false);
+            foreach(var centre in new[]{south,north})
+            {
+                var island=shape.Props.Find(p=>p.Kind==RoadGeometry.Prop.Garden && V.Distance(p.Point,centre)<1);
+                Assert.AreEqual(1,island.Scale);
+                foreach(var crown in shape.Canopies)
+                    Assert.GreaterOrEqual(V.Distance(crown.Point,centre),7+crown.Radius);
+            }
+            Assert.IsTrue(net.Undo());
+            Assert.IsTrue(net.Undo());
+            Assert.AreEqual(0,net.RoundaboutCount);
+            shape.Render(net,false);
+            Assert.IsFalse(shape.Props.Exists(p=>p.Kind==RoadGeometry.Prop.Garden));
+            Assert.AreEqual(edges,net.Edges.Count);
+        }
+
+        [TestCase("StreetProps",12)]
+        [TestCase("TaiwanFleet",2)]
+        public void StreetCatalogContainsCompleteIndexedMeshes(string key,int count)
+        {
+            using var data=new System.IO.BinaryReader(new System.IO.MemoryStream(SurveyBytes(key)));
+            Assert.AreEqual(0x31525453u,data.ReadUInt32());
+            Assert.AreEqual(count,data.ReadInt32());
+            for(int model=0;model<count;model++)
+            {
+                int n=data.ReadInt32(),size=data.ReadInt32(),finishes=0;
+                Assert.That(n,Is.InRange(3,65535));
+                Assert.That(size,Is.InRange(3,300000));
+                Assert.AreEqual(0,size%3);
+                if(model>=7) Assert.Less(size/3,200);
+                for(int i=0;i<n;i++)
+                {
+                    float x=data.ReadSingle(),y=data.ReadSingle(),z=data.ReadSingle();
+                    float a=data.ReadSingle(),b=data.ReadSingle(),c=data.ReadSingle();
+                    if(!(Math.Abs(x)<=7.1f && Math.Abs(z)<=7.1f && y>=-.01f && y<11 &&
+                        Math.Abs(a*a+b*b+c*c-1)<.002f)) Assert.Fail($"Invalid {key} model {model} vertex {i}");
+                    if(key=="TaiwanFleet" && (Math.Abs(x)>1.1f || Math.Abs(z)>2.13f || y>2))
+                        Assert.Fail("Vehicle exceeds lane envelope");
+                    int kind=(int)(data.ReadUInt32()>>24);
+                    if(kind>9) Assert.Fail("Unknown material");
+                    finishes|=1<<kind;
+                }
+                if(key=="TaiwanFleet") Assert.AreEqual(63,finishes);
+                if(model==2) Assert.AreNotEqual(0,finishes&(1<<7));
+                if(model==4) Assert.AreNotEqual(0,finishes&(1<<8));
+                for(int j=0;j<size;j++) if(data.ReadUInt16()>=n) Assert.Fail("Invalid street index");
+            }
+            Assert.AreEqual(data.BaseStream.Length,data.BaseStream.Position);
+        }
+
         [TestCase(97,RoadKind.Avenue)]
         [TestCase(155,RoadKind.Avenue)]
         [TestCase(97,RoadKind.Boulevard)]

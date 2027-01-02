@@ -36,8 +36,8 @@ namespace FormosaMeridian.Foundation
                 !incident.TryGetValue(node,out var links)) return 0;
             var mouths=new List<RoadMouth>(links.Count);
             V p=node.Point;
-            if(node.Degree>=5 && FitOuterCurb(node,links,mouths,out setback))
-                return setback-Entrance;
+            if(FitOuterCurb(node,links,mouths,out setback))
+                return setback-Entrance-(node.Degree==3 ? .5f : 0);
 
             // Retain compact islands for short or constrained junctions.
             mouths.Clear();
@@ -82,7 +82,9 @@ namespace FormosaMeridian.Foundation
                 if(edge.Path.Kind==RoadKind.Alley) return false;
                 limit=Math.Min(limit,Math.Min(edge.Length*.45f,edge.Length-15-edge.BaseTrim(edge.From==node ? edge.To : edge.From)));
             }
-            for(int distance=26;distance<=limit;distance+=2)
+            // A compact T keeps one circulating lane. Acute forks grow until the sidewalks clear.
+            int minimum=node.Degree==3 ? 18 : node.Degree==4 ? 22 : 26;
+            for(int distance=minimum;distance<=limit;distance+=2)
             {
                 mouths.Clear();
                 foreach(int index in links)

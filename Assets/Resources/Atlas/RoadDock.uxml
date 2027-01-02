@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
   <ui:VisualElement name="dock">
     <ui:VisualElement name="trafficTray" class="row">
-      <ui:Label name="flowTitle"/>
+      <ui:Label name="flowTitle"/><ui:Label name="flowValue" class="number"/>
       <ui:Label name="carsTitle"/><ui:Label name="carsValue" class="number"/>
       <ui:Label name="speedTitle"/><ui:Label name="speedValue" class="number"/>
       <ui:Label name="queueTitle"/><ui:Label name="queueValue" class="number"/>

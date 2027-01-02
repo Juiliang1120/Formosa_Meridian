@@ -249,8 +249,8 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.IsNotNull(Resources.Load<Texture2D>("RoadIcons/roundabout"));
             Assert.IsNull(dock.Q("trafficTray").Q<Button>("roundabout"));
             Assert.IsNotNull(dock.Q<Label>("seasonName"));
-            foreach(var id in new[]{"carsValue","speedValue","queueValue","arrivalsValue"})
-                Assert.IsNotNull(dock.Q<Label>(id),id);
+            foreach(var id in new[]{"flowValue","carsValue","speedValue","queueValue","arrivalsValue"})
+                Assert.IsTrue(dock.Q("trafficTray").Q<Label>(id).ClassListContains("number"),id);
             var font=Resources.Load<Font>("Fonts/IBMPlexSansTC");
             foreach(char c in "交通測試車流停發低一般高車輛均速排隊抵達請先鋪路換一組重跑本組匯出鋪路紀錄種子通過")
                 Assert.IsTrue(font.HasCharacter(c),c.ToString());

@@ -60,6 +60,14 @@ Shader "Formosa Meridian/FleetFinish"
                 if (kind == 4)
                     lit = lerp(rgb*.68,float3(1,.25,.18),_Paint.a);
                 if (kind == 5) lit = rgb;
+                // Flower and seed sprays turn back to leaves between seasons.
+                if (kind >= 6)
+                {
+                    float bloom = kind == 7 ? _AtlasSeason.z : kind == 8 ? _AtlasSeason.w : 0.;
+                    float3 baseLeaf = kind == 7 || kind == 8 ? float3(.39,.53,.22) : rgb;
+                    float3 crown = Leaves(baseLeaf,v.world,n.xz,kind == 9 ? 1. : 0.);
+                    lit = lerp(crown,lit,bloom);
+                }
                 lit = AerialPerspective(lit,distance(_WorldSpaceCameraPos,v.world));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     lit = SRGBToLinear(saturate(lit));

@@ -6,6 +6,24 @@ namespace FormosaMeridian.Foundation
 {
     public sealed partial class RoadGeometry
     {
+        // Mesh order in StreetProps.bytes. Positions are in world metres, yaw in radians.
+        public enum Prop { Banyan, Camphor, Flame, Blackboard, Goldenrain, Pole, Garden }
+        public readonly struct Planting
+        {
+            public readonly Prop Kind;
+            public readonly V Point;
+            public readonly float Y,Scale,Yaw;
+            public Planting(Prop kind,V point,float y,float scale,float yaw)
+            { Kind=kind; Point=point; Y=y; Scale=scale; Yaw=yaw; }
+        }
+
+        // Only committed road batches submit separate instances. The CPU-only
+        // renderer keeps the self-contained foliage mesh for offline previews.
+        public bool InstancedStreets { get; set; }
+        public readonly List<Planting> Props=new List<Planting>();
+        static readonly float[] Heights={7.37f,8.91f,6.10f,10.42f,7.88f};
+        static readonly float[] Radii={4.1f,3.1f,4.4f,2.5f,3.1f};
+
         public readonly struct Canopy
         {
             public readonly V Point;
@@ -43,7 +61,14 @@ namespace FormosaMeridian.Foundation
                     Triangle(start,n,m); Triangle(n,n+1,m); Triangle(m,n+1,m+1);
                 }
             }
-            Plant(p,level+.38f);
+            if(!InstancedStreets) { Plant(p,level+.38f); return; }
+            uint seed=PlantSeed(p);
+            int species=(int)(PlantSample(ref seed)*Heights.Length);
+            float scale=.85f+PlantSample(ref seed)*.2f;
+            float yaw=PlantSample(ref seed)*2*MathF.PI;
+            float baseY=map.Surface(p.X,p.Y)+RoadLift+level+(sidewalk ? .4f : .12f);
+            Props.Add(new Planting((Prop)species,p,baseY,scale,yaw));
+            Canopies.Add(new Canopy(p,Heights[species]*scale,Radii[species]*scale));
         }
 
         void Plant(V p,float soil,float height=0,float radius=0)

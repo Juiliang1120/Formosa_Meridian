@@ -20,6 +20,7 @@ namespace FormosaMeridian.Foundation
         public float Sensitivity = 1;
         public TaiwanTerrain Survey => map.Survey;
         public Vector2 Center => center;
+        public Camera ViewCamera => camera;
         public Vector3 Eye => camera.transform.position;
         public float Heading => yaw;
         public float Distance => range;

@@ -35,6 +35,8 @@ Unity 選單與 macOS 一般版使用 **Formosa Meridian**。遊戲內開啟設�
 
 **[自動跨河橋與地景](docs/phases/03.md#自動跨河橋與地景)**　選任一道路，從陸地拉到對岸即可預覽橋長與總價。橋段按一般道路的 3 倍計價。[臺北離線預覽](docs/screenshots/phase03-bridge-river.jpg) · [頭前溪離線預覽](docs/screenshots/phase03-touqian.jpg)
 
+**[臺灣街景](ArtSource/Streetscape/README.md)**　[機車、小貨車、五種行道樹、電線桿與風之環](docs/screenshots/phase03-tw-streets.jpg) · [頭前溪四岔圓環改建前後](docs/screenshots/phase03-tw-skew.jpg)。兩張圖皆由遊戲網格離線繪製。
+
 [Blender 車款預覽](docs/screenshots/phase03-blender.png) · [跨段停等預覽](docs/screenshots/phase03-queue-seam.png) · [可編輯原檔與匯出說明](ArtSource/README.md)。兩張預覽均為 Blender 離線渲染。
 
 1. 在 Unity 停止播放，選 **Formosa Meridian → Phase 03 → Open Traffic**，按 Play。點選「新竹・頭前溪」再按「開始建城」，按 R 或重設視角可回到全景。測試車只從連到地圖邊界的路端駛入。原本的 Roads 場景仍從空白路網開始。

@@ -267,6 +267,7 @@ namespace FormosaMeridian.Foundation
             else seasonMix=System.Numerics.Vector4.Lerp(seasonMix,weights,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
             Shader.SetGlobalVector(Season,new Vector4(seasonMix.X,seasonMix.Y,seasonMix.Z,seasonMix.W));
             land.Animate(seconds,light);
+            roads?.Submit(orbit.ViewCamera);
             vehicles?.Submit();
         }
 

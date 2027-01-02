@@ -38,7 +38,7 @@ namespace FormosaMeridian.Foundation
         const int NoParking=0xe7463d, CrossingGreen=0x389776, Yellow=0xf5cd80;
         const int Asphalt=0x555e63, Sidewalk=0xc9c8bb, Stripe=0xf5f2df, Sky=0xc3f4ff;
         public RoadGeometry(RegionMap terrain) => map=terrain;
-        public void Clear() { Vertices.Clear(); Indices.Clear(); Canopies.Clear(); }
+        public void Clear() { Vertices.Clear(); Indices.Clear(); Canopies.Clear(); Props.Clear(); }
         static V Normal(V d) => new V(-d.Y,d.X);
         const float RoadLift=.28f;
         void Add(V p,float lift,int color,byte opacity=255,DeckSample deck=default)
@@ -263,8 +263,10 @@ namespace FormosaMeridian.Foundation
                     else Double(stop-solid,stop,divider,Stripe);
                     Dashes(s>0 ? start+solid : start,s>0 ? stop : stop-solid,divider,Stripe);
                 }
-                if(kind==RoadKind.Street||median)
-                    PlantRow(a+(from.Degree>=3 ? 6 : 0),b-(to.Degree>=3 ? 10 : 0),side*.87f,closed);
+                bool trees=kind==RoadKind.Street||median;
+                bool poles=InstancedStreets && s>0 && level==0 && kind!=RoadKind.Alley;
+                if(trees || poles)
+                    PlantRow(a+(from.Degree>=3 ? 6 : 0),b-(to.Degree>=3 ? 10 : 0),side*.87f,closed,trees,poles);
             }
             if(median)
             {
@@ -311,7 +313,7 @@ namespace FormosaMeridian.Foundation
 
         // Measure tree spacing along the sidewalk itself: the inside of a
         // turn is shorter than its centreline, especially on boulevards.
-        void PlantRow(float start,float end,float offset,bool closed)
+        void PlantRow(float start,float end,float offset,bool closed,bool trees,bool poles)
         {
             if(end<=start) return;
             float total=0;
@@ -326,21 +328,31 @@ namespace FormosaMeridian.Foundation
             }
             float spacing=closed ? total/Math.Max(1,MathF.Round(total/14)) : 14;
             float next=closed ? spacing*.5f : 8;
+            // Put the first pole between the first pair of trees, then every
+            // third gap. Sample on the sidewalk so inside turns retain spacing.
+            float pole=poles ? next+spacing*.5f : float.PositiveInfinity;
+            if(!trees) next=float.PositiveInfinity;
             float travelled=0;
             previous=ribbon.At(start).Offset(offset);
             float station=start;
-            for(int i=first;i<ribbon.Count && next<total-3;i++)
+            for(int i=first;i<ribbon.Count && Math.Min(next,pole)<total-3;i++)
             {
                 float stop=Math.Min(end,ribbon.Distance(i));
                 V p=ribbon.Distance(i)>=end ? ribbon.At(end).Offset(offset) : ribbon[i].Offset(offset);
                 float step=V.Distance(previous,p);
-                while(next<travelled+step && next<total-3)
+                while(Math.Min(next,pole)<Math.Min(travelled+step,total-3))
                 {
-                    float t=(next-travelled)/step;
-                    if(ribbon[i].Deck.Weight==0 && ribbon[i-1].Deck.Weight==0 &&
-                        !ReservedForParking(station+(stop-station)*t))
-                        Tree(V.Lerp(previous,p,t),level,true);
-                    next+=spacing;
+                    bool utility=pole<next;
+                    float t=(Math.Min(next,pole)-travelled)/step;
+                    if(utility) pole+=3*spacing;
+                    else next+=spacing;
+                    float d=station+(stop-station)*t;
+                    if(ribbon[i].Deck.Weight!=0 || ribbon[i-1].Deck.Weight!=0 || ReservedForParking(d)) continue;
+                    V at=V.Lerp(previous,p,t);
+                    if(!utility) { Tree(at,level,true); continue; }
+                    V inward=ribbon.At(d).Centre-at;
+                    Props.Add(new Planting(Prop.Pole,at,map.Surface(at.X,at.Y)+RoadLift+.1f,
+                        1,MathF.Atan2(-inward.Y,inward.X)));
                 }
                 travelled+=step;
                 station=stop;

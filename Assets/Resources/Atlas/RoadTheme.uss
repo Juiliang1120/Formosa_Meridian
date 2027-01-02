@@ -131,16 +131,10 @@
 #testSeasonTitle { margin-left: 16px; margin-right: 8px; }
 #testFlowTitle { margin-right: 8px; }
 #world.compact #dock #trafficTray Label { margin-left: 4px; }
-#trafficTray Label { margin-left: 12px; color: #cedcdc; }
-#trafficTray #flowTitle { margin-left: 0; margin-right: 8px; }
+#trafficTray Label { height: 24px; -unity-text-align: middle-left; margin-left: 12px; color: #cedcdc; }
+#trafficTray #flowTitle { margin-left: 0; }
+#trafficTray #flowValue { min-width: 14px; }
 #trafficTray .number { margin-left: 6px; min-width: 32px; color: #f3f7f9; }
 #trafficTray #speedValue { min-width: 80px; }
 #trafficTray #queueValue { color: #f4c592; }
 #trafficTray #arrivalsValue { min-width: 46px; color: #a6ebbd; }
-
-/* Chivo sits above IBM Plex Sans TC at the same flex centre.
-   Apply in panel units so the correction follows HUD scale and Retina. */
-#world.roads.traditional #trafficTray Label.number,
-#world.roads.traditional #playback Label.number,
-#world.roads.traditional .detail Label.number,
-#world.roads.traditional #inspector #height { top: 2px; }

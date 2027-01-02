@@ -9,7 +9,8 @@ namespace FormosaMeridian.Foundation
     // Static local-space meshes. Group near vehicles by paint and brake state.
     internal sealed class BlenderFleet : IDisposable
     {
-        readonly Mesh[] bodies=new Mesh[4];
+        const int PassengerBodies=4;
+        readonly Mesh[] bodies=new Mesh[PassengerBodies+2];
         readonly Material material;
         readonly Matrix4x4[][] instances=new Matrix4x4[VehicleModels.Count*2][];
         readonly RenderParams[] draws=new RenderParams[VehicleModels.Count*2];
@@ -26,8 +27,9 @@ namespace FormosaMeridian.Foundation
             {
                 using var input=new BinaryReader(new MemoryStream(asset.bytes,false));
                 if(input.ReadUInt32()!=0x31544c46) throw new InvalidDataException("Expected FLT1");
-                for(int i=0;i<bodies.Length;i++) bodies[i]=ReadBody(input);
+                for(int i=0;i<PassengerBodies;i++) bodies[i]=ReadBody(input);
                 if(input.BaseStream.Position!=input.BaseStream.Length) throw new InvalidDataException("Unexpected fleet data");
+                ReadStreets("TaiwanFleet",bodies,PassengerBodies);
                 for(int i=0;i<draws.Length;i++)
                 {
                     int rgb=VehicleModels.Paint(i/2);
@@ -39,6 +41,21 @@ namespace FormosaMeridian.Foundation
                 }
             }
             catch { Dispose(); throw; }
+        }
+
+        internal static void ReadStreets(string name,Mesh[] meshes,int start)
+        {
+            var asset=Resources.Load<TextAsset>("Atlas/"+name);
+            if(!asset) throw new InvalidDataException("Missing "+name);
+            using var input=new BinaryReader(new MemoryStream(asset.bytes,false));
+            if(input.ReadUInt32()!=0x31525453 || input.ReadInt32()!=meshes.Length-start)
+                throw new InvalidDataException("Invalid STR1 mesh catalog "+name);
+            for(int i=start;i<meshes.Length;i++)
+            {
+                meshes[i]=ReadBody(input);
+                meshes[i].name=name+" "+(i-start);
+            }
+            if(input.BaseStream.Position!=input.BaseStream.Length) throw new InvalidDataException("Trailing data in "+name);
         }
 
         static Mesh ReadBody(BinaryReader input)

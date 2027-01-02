@@ -122,7 +122,13 @@ namespace FormosaMeridian.Foundation
 
         void RefreshTraffic()
         {
-            if(flow.HasRoutes) Text("flowTitle","Entries "+flow.EntranceCount,"入口 "+flow.EntranceCount);
+            var entries=labels["flowValue"];
+            entries.style.display=flow.HasRoutes ? DisplayStyle.Flex : DisplayStyle.None;
+            if(flow.HasRoutes)
+            {
+                Text("flowTitle","Entries","入口");
+                entries.text=flow.EntranceCount.ToString();
+            }
             else Text("flowTitle","Link to map edge","請連接地圖邊界");
             if(TestTools) for(int i=0;i<FlowControls.Length;i++) Active(FlowControls[i],(int)flow.Demand==i);
             labels["carsValue"].text=flow.Count.ToString();

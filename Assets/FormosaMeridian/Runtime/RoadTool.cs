@@ -10,6 +10,7 @@ namespace FormosaMeridian.Foundation
         readonly Transform host;
         readonly RoadGeometry renderer;
         readonly Dictionary<int,RoadMesh> batches=new Dictionary<int,RoadMesh>();
+        readonly StreetInstances streets=new StreetInstances();
         readonly RoadMesh ghost;
         bool fullDraw;
         readonly Landscape land;
@@ -49,6 +50,7 @@ namespace FormosaMeridian.Foundation
             if(!fullDraw && !Network.DirtyBatches.Contains(key)) return null;
             if(!batches.TryGetValue(key,out var batch))
                 batches.Add(key,batch=new RoadMesh(host,map,false));
+            batch.Shape.InstancedStreets=true;
             return batch.Shape;
         }
 
@@ -64,11 +66,15 @@ namespace FormosaMeridian.Foundation
                     pair.Value.Upload();
                     pair.Value.CastShadows(land.Shadows);
                 }
+            streets.Rebuild(batches);
         }
+
+        public void Submit(Camera camera) => streets.Submit(camera);
 
         public void Dispose()
         {
             foreach(var batch in batches.Values) batch.Dispose();
+            streets.Dispose();
             batches.Clear(); ghost.Dispose(); boundary?.Dispose();
         }
     }

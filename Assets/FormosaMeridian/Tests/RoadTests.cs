@@ -158,6 +158,30 @@ namespace FormosaMeridian.Foundation.Tests
             Assert.AreEqual(revision,net.Revision);
         }
 
+        [Test]
+        public void StreetInstancesRemainStableAndClearOfTheCarriageway()
+        {
+            var net=Flat();
+            Add(net,RoadKind.Street,new V(-350,0),new V(350,0));
+            var shape=new RoadGeometry(new RegionMap()) { InstancedStreets=true };
+            shape.Render(net,false);
+            var props=shape.Props.ToArray();
+            for(int i=0;i<=5;i++) Assert.IsTrue(props.Any(p=>(int)p.Kind==i));
+            Assert.AreEqual(shape.Canopies.Count,props.Count(p=>p.Kind!=RoadGeometry.Prop.Pole));
+            foreach(var p in props)
+            {
+                Assert.AreEqual(8*.87,Math.Abs(p.Point.Y),.01);
+                if(p.Kind!=RoadGeometry.Prop.Pole) continue;
+                Assert.Greater(p.Point.Y*MathF.Sin(p.Yaw),0);
+                Assert.IsTrue(shape.Canopies.All(c=>V.Distance(p.Point,c.Point)>6));
+            }
+            shape.Render(net,false);
+            CollectionAssert.AreEqual(props,shape.Props);
+            Assert.IsTrue(net.Undo());
+            shape.Render(net,false);
+            Assert.IsEmpty(shape.Props);
+        }
+
         [TestCase(3)]
         [TestCase(6)]
         [TestCase(10)]

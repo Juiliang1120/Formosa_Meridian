@@ -162,6 +162,13 @@ static class RoadClearance
                 CheckBoth(net,TrafficExample.TouqianEast,true);
                 if(!net.Undo()) throw new InvalidOperationException("Cannot remove fifth arm");
             }
+            // Skew four-arm fan at the south end, five-arm fan across the river.
+            V south=new V(104,-578),north=new V(-160,620);
+            Add(net,south,north,RoadKind.Boulevard);
+            city.Terrain.Grade(net,true);
+            CheckBoth(net,south,true);
+            CheckBoth(net,north,true);
+            if(!net.Undo()) throw new InvalidOperationException("Cannot remove diagonal link");
             // Two close side streets produce the large six-arm planting bed.
             var east=TrafficExample.TouqianEast;
             foreach(var (degrees,length) in new[]{(-15,246),(-1,230)})

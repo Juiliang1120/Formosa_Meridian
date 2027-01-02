@@ -52,7 +52,7 @@ namespace FormosaMeridian.Foundation
 
         // A clearing and a few off-centre groves give large islands a silhouette
         // even from the planning view. Seed by place, never by draw order or time.
-        void PlantIsland(V centre,float bed)
+        void PlantIsland(V centre,float bed,int firstBand)
         {
             float lawn=bed*.96f-.12f;
             if(lawn<.8f) return;
@@ -61,11 +61,20 @@ namespace FormosaMeridian.Foundation
             float Next() => PlantSample(ref state);
             V Disc(float radius) => Unit(Next()*2*MathF.PI)*(MathF.Sqrt(Next())*radius);
 
+            float garden=0;
+            if(InstancedStreets && lawn>=2.8f)
+            {
+                garden=Math.Min(7,lawn*.94f);
+                Garden(centre,garden,firstBand,Next()*2*MathF.PI);
+                if(lawn<9) return;
+            }
+
             // The outer leaf sprays extend beyond the nominal shadow radius.
             // Check only this bed. Street rows and other islands are independent.
             bool Place(V offset,float h,float r)
             {
-                if(offset.Length()+1.52f*r>lawn) return false;
+                float distance=offset.Length();
+                if(distance+1.52f*r>lawn || (garden>0 && distance<garden+1.52f*r)) return false;
                 V point=centre+offset;
                 for(int i=first;i<Canopies.Count;i++)
                 {
@@ -122,10 +131,35 @@ namespace FormosaMeridian.Foundation
             }
         }
 
+        // Keep the fountain level. Sample the turf mesh, including the ring
+        // immediately beyond the footprint, and close the downhill side.
+        void Garden(V centre,float radius,int first,float yaw)
+        {
+            float floor=map.Surface(centre.X,centre.Y)+RoadLift+IslandSoil;
+            float reach=(radius+2)*(radius+2);
+            for(int i=first;i<Vertices.Count;i++)
+            {
+                var v=Vertices[i];
+                if(v.Finish==3 && V.DistanceSquared(centre,v.Point)<=reach) floor=Math.Max(floor,v.Y);
+            }
+            Props.Add(new Planting(Prop.Garden,centre,floor,radius/7,yaw));
+            const int sides=64;
+            int start=Vertices.Count;
+            for(int i=0;i<sides;i++)
+            {
+                V p=centre+Unit(2*MathF.PI*i/sides)*(radius-.025f);
+                Add(p,IslandSoil-.15f,0x857d70);
+                Vertices.Add(new Vertex(p,floor+.02f,0xb9ae96,255));
+                int a=start+2*i,b=start+2*((i+1)%sides);
+                Triangle(a,a+1,b); Triangle(b,a+1,b+1);
+            }
+        }
+
         // Fit a bevelled kerb, brick apron and planting bed inside the swept lane.
         void Roundabout(RoadNode node)
         {
             V centre=node.Point;
+            int firstBand=Vertices.Count;
             float rim=node.InnerRadius-2.65f;
             float bed=rim-Math.Min(rim*.23f,3.5f);
             int sides=Math.Max(72,2*(int)MathF.Ceiling(rim*2));
@@ -154,7 +188,7 @@ namespace FormosaMeridian.Foundation
                 Add(centre+v*bedStep,IslandSoil,0x80a361);
                 Triangle(k,k+1,k+2);
             }
-            PlantIsland(centre,bed);
+            PlantIsland(centre,bed,firstBand);
 
             if(node.CircleLanes==2)
             {

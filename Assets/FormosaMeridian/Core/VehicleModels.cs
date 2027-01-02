@@ -8,11 +8,11 @@ namespace FormosaMeridian.Foundation
     // Local metres, +Z forward, +X right. The traffic solver reserves 4.2 m per body.
     public static class VehicleModels
     {
-        enum Body { Sedan, Hatch, Crossover, Taxi }
+        enum Body { Sedan, Hatch, Crossover, Taxi, Scooter, BlueTruck }
         static readonly (Body Style,int Paint)[] Fleet = {
             (Body.Sedan,0xe9e9e0), (Body.Crossover,0x547f97), (Body.Hatch,0xe46248),
-            (Body.Taxi,0xffbd24), (Body.Sedan,0x607283), (Body.Hatch,0x89c7be),
-            (Body.Crossover,0xe1e0d6), (Body.Sedan,0xa53743), (Body.Crossover,0x537b71)
+            (Body.Scooter,0x89d6c7), (Body.Taxi,0xffbd24), (Body.Sedan,0x607283), (Body.Hatch,0x89c7be),
+            (Body.BlueTruck,0x1261b8), (Body.Crossover,0xe1e0d6), (Body.Scooter,0xb43c36), (Body.Sedan,0xa53743), (Body.Crossover,0x537b71)
         };
         public static int Count => Fleet.Length;
         public static int Style(int id) => (int)Fleet[id%Count].Style;
@@ -68,10 +68,77 @@ namespace FormosaMeridian.Foundation
                 length=hatch?1.87f:2.1f;
                 belt=suv?1.09f:hatch?.99f:.94f;
                 float roof=suv?1.72f:hatch?1.52f:1.43f;
+                if(style==Body.Scooter) { width=.29f; length=.94f; }
+                if(style==Body.BlueTruck) { width=.84f; length=2.1f; }
                 float w=width,l=length;
                 int shade=Shade(color,78);
                 Quad(new P(-w-.065f,0,-l),new P(w+.065f,0,-l),new P(w+.065f,0,l),new P(-w-.065f,0,l),0x182830,160);
 
+                if(style==Body.Scooter) Scooter();
+                else if(style==Body.BlueTruck) Truck();
+                else PassengerCar(color,shade,roof,w,l,close);
+                Vertices=points.ToArray(); Indices=faces.ToArray();
+                points=null; faces=null; lookup=null;
+            }
+
+            void Scooter()
+            {
+                for(int sign=-1;sign<=1;sign+=2)
+                    Box(0,.244f,sign*.635f,.067f,.24f,.215f,Tyre);
+                Box(0,.27f,0,.174f,.063f,.41f,Trim);
+                Box(0,.54f,-.47f,.236f,.185f,.39f,paint);
+                Box(0,.64f,.455f,.205f,.34f,.11f,paint);
+                Box(0,.76f,-.445f,.205f,.06f,.36f,Trim);
+                Box(0,1.07f,-.158f,.183f,.247f,.137f,0x365972);
+                Box(0,1.5f,-.11f,.159f,.178f,.17f,0xf8e8c7);
+                // Exact rear lamp colour is used for braking in Append.
+                Lamp(0,.604f,-.867f,.15f,.047f,Tail);
+                if(!detailed) return;
+                Box(0,1.48f,.025f,.154f,.08f,.094f,Glass);
+                Box(0,1.01f,.37f,.28f,.055f,.077f,paint);
+                Box(0,1.015f,.452f,.104f,.042f,.012f,0xffefc5);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Box(.235f*s,1.074f,.135f,.063f,.064f,.218f,0x365972);
+                    Box(.145f*s,.59f,.093f,.069f,.226f,.089f,0x263a53);
+                    Box(.144f*s,.369f,.18f,.073f,.047f,.121f,Tyre);
+                    Box(.305f*s,1.11f,.349f,.012f,.094f,.012f,Trim);
+                    Box(.34f*s,1.22f,.34f,.067f,.04f,.021f,Alloy);
+                }
+            }
+
+            void Truck()
+            {
+                Box(0,.488f,0,.778f,.14f,2,Trim);
+                Box(0,.857f,1.28f,.829f,.382f,.783f,paint);
+                Box(0,1.54f,1.24f,.78f,.30f,.663f,Glass);
+                Box(0,1.88f,1.22f,.8f,.054f,.68f,paint);
+                Box(0,.78f,-.81f,.828f,.092f,1.257f,0x244f77);
+                Box(0,1.01f,-2.044f,.84f,.221f,.043f,paint);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Box(s*.808f,1.012f,-.79f,.048f,.219f,1.235f,paint);
+                    Lamp(s*.59f,.605f,-2.01f,.143f,.054f,Tail);
+                    if(!detailed) continue;
+                    Wheel(s,-1.23f); Wheel(s,1.29f);
+                    Box(s*.58f,.768f,2.073f,.15f,.087f,.022f,0xffefc5);
+                    Box(s*.774f,1.54f,1.883f,.032f,.305f,.049f,paint);
+                    Box(s*.966f,1.44f,1.66f,.07f,.13f,.047f,Trim);
+                    for(int i=0;i<3;i++)
+                        Box(s*.86f,.879f+i*.139f,-.8f,.009f,.014f,1.206f,0x2683de);
+                }
+                if(!detailed) return;
+                Box(0,.712f,2.07f,.366f,.12f,.032f,Trim);
+                for(int i=-3;i<=3;i++) Box(i*.185f,.89f,-.8f,.016f,.026f,1.185f,0x386b9b);
+            }
+
+            void Lamp(float x,float y,float z,float w,float h,int rgb)
+            {
+                Quad(new P(x-w,y-h,z),new P(x+w,y-h,z),new P(x+w,y+h,z),new P(x-w,y+h,z),rgb);
+            }
+
+            void PassengerCar(int color,int shade,float roof,float w,float l,bool close)
+            {
                 // Continuous shoulder and chamfered front and rear corners.
                 var low=Ring(w-.05f,-l+.06f,l-.06f,.18f,.16f);
                 var waist=Ring(w,-l,l,belt-.22f,.16f);
@@ -119,8 +186,6 @@ namespace FormosaMeridian.Foundation
                             }
                     }
                 }
-                Vertices=points.ToArray(); Indices=faces.ToArray();
-                points=null; faces=null; lookup=null;
             }
 
             void Cabin(float roof)
